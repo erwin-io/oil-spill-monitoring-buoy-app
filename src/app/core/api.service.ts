@@ -29,9 +29,9 @@ export interface PairIntent {deviceId:string;intentId:string;state:PairState;exp
   })());
  }
  device(id:string):Observable<Device>{return this.http.get<Device>(`${this.url}/devices/${encodeURIComponent(id)}`)}
- // QR v2: the phone never receives a device key, claim credential or nonce.
- createPairIntent(id:string):Observable<PairIntent>{
-  return this.http.post<PairIntent>(`${this.url}/devices/${encodeURIComponent(id)}/pair-intents`,{});
+ // The private QR credential is sent only to the authenticated API over HTTPS.
+ createPairIntent(id:string,qrCredential:string):Observable<PairIntent>{
+  return this.http.post<PairIntent>(`${this.url}/devices/${encodeURIComponent(id)}/pair-intents`,{qrCredential});
  }
  pairIntentStatus(id:string,intentId:string):Observable<PairIntent>{
   return this.http.get<PairIntent>(`${this.url}/devices/${encodeURIComponent(id)}/pair-intents/${encodeURIComponent(intentId)}`);

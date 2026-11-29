@@ -7,7 +7,7 @@ import {BarcodeScanner,BarcodeFormat} from '@capacitor-mlkit/barcode-scanning';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonButtons,IonIcon,ModalController} from '@ionic/angular/standalone';
 import {ApiService,PairState} from '../core/api.service';
 import {AuthService} from '../core/auth.service';
-import {parseDeviceQr} from '../core/pairing-code';
+import {parseDeviceQr,DeviceQr} from '../core/pairing-code';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {ScreenCacheService} from '../core/screen-cache.service';
@@ -23,6 +23,7 @@ export class AddDevicePage implements OnDestroy {
  private readonly auth=inject(AuthService);
  private readonly router=inject(Router);
  deviceId='';intentId='';state:PairState|''='';expiresAt='';
+ qrPayloadText='';private qr?:DeviceQr;
  busy=false;error='';networkInterrupted=false;
  private timer?:ReturnType<typeof setTimeout>;
  private generation=0;private claimantUid='';private finished=false;
@@ -43,6 +44,7 @@ export class AddDevicePage implements OnDestroy {
  private async cancelCurrent():Promise<void>{
   const id=this.deviceId,intent=this.intentId,uid=this.claimantUid,confirmed=this.state==='CONFIRMED';
   this.stop();this.intentId='';this.state='';this.claimantUid='';this.busy=false;
+  this.qr=undefined;this.qrPayloadText='';
   if(intent&&!confirmed&&this.auth.currentUser()?.uid===uid){
    try{await firstValueFrom(this.api.cancelPairIntent(id,intent))}catch{/* Five-minute expiry is the server fallback. */}
   }
@@ -62,9 +64,9 @@ export class AddDevicePage implements OnDestroy {
   this.error='';this.networkInterrupted=false;
   if(this.busy||this.intentId)return;
   if(!Capacitor.isNativePlatform()||!Capacitor.isPluginAvailable('BarcodeScanner')){
-   this.error='QR scanning is available in the installed Android app.';return;
+   this.error='Paste the private QR payload below to pair in this browser.';return;
   }
-  const epoch=this.generation;let found='';
+  const epoch=this.generation;let found:DeviceQr|undefined;
   this.busy=true;
   try{
    if(!(await BarcodeScanner.isSupported()).supported)throw new Error('This device does not support QR scanning.');
@@ -74,24 +76,32 @@ export class AddDevicePage implements OnDestroy {
    }
    const result=await BarcodeScanner.scan({formats:[BarcodeFormat.QrCode]});
    if(epoch!==this.generation)return;
-   if(result.barcodes.length)found=parseDeviceQr(result.barcodes[0].rawValue).deviceId;
+   if(result.barcodes.length)found=parseDeviceQr(result.barcodes[0].rawValue);
    else this.error='No QR code detected. Try scanning again.';
   }catch(e){if(epoch===this.generation)this.error=uiError(e)}
   finally{if(epoch===this.generation)this.busy=false}
   if(found&&epoch===this.generation)await this.beginPairing(found);
  }
- /** Called only after a validated QR scan, or by the explicit Retry button. */
- async beginPairing(id:string):Promise<void>{
+ async useQrPayload():Promise<void>{
+  try{
+   const qr=parseDeviceQr(this.qrPayloadText.trim());
+   this.qrPayloadText='';
+   await this.beginPairing(qr);
+  }catch(e){this.error=uiError(e)}
+ }
+ /** Called only after a validated QR scan or explicit payload input. */
+ async beginPairing(qr:DeviceQr):Promise<void>{
   if(this.busy)return;
   this.stop();
   const epoch=this.generation;
+  const id=qr.deviceId;this.qr=qr;
   this.deviceId=id;this.intentId='';this.state='';this.error='';this.expiresAt='';
   this.networkInterrupted=false;this.finished=false;this.busy=true;
   const user=this.auth.currentUser();
   if(!user){this.error='Sign in before adding a buoy.';this.busy=false;return}
   this.claimantUid=user.uid;
   try{
-   const pending=await firstValueFrom(this.api.createPairIntent(id));
+   const pending=await firstValueFrom(this.api.createPairIntent(id,qr.credential));
    if(!this.valid(epoch))return;
    if(pending.deviceId!==id||!pending.intentId)throw new Error('Pairing response did not match your buoy.');
    this.intentId=pending.intentId;this.state=pending.state;this.expiresAt=pending.expiresAt;
@@ -100,8 +110,9 @@ export class AddDevicePage implements OnDestroy {
   }catch(e:any){
    if(!this.valid(epoch))return;
    this.state=e?.status===409?(e?.error?.error?.code==='ALREADY_OWNED'?'ALREADY_OWNED':'CONFLICT'):'';
-   this.error=this.state==='ALREADY_OWNED'?'This buoy already belongs to an account. The current owner must transfer it.':
-    this.state==='CONFLICT'?'Another pairing attempt is active or conflicted. Try again after the current attempt is cancelled or expires.':uiError(e);
+   this.error=this.state==='ALREADY_OWNED'?'This buoy already belongs to an account. The current owner must release or transfer it.':
+    e?.error?.error?.code==='PHYSICAL_RESET_REQUIRED'?'Press the physical RESET button on the buoy, then retry within five minutes.':
+    this.state==='CONFLICT'?'This pairing window is unavailable. Reset the buoy and retry.':uiError(e);
   }finally{if(this.valid(epoch))this.busy=false}
  }
  private schedule(id:string,intent:string,epoch:number,delay:number):void{
@@ -150,8 +161,9 @@ export class AddDevicePage implements OnDestroy {
  }
  async retry():Promise<void>{
   if(this.busy||!this.deviceId)return;
-  const id=this.deviceId;
+  const qr=this.qr;
+  if(!qr)return;
   await this.cancelCurrent();
-  await this.beginPairing(id);
+  await this.beginPairing(qr);
  }
 }

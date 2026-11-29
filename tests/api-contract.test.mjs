@@ -69,15 +69,15 @@ test('mobile FCM register and unregister send the same token and provider tuple'
  assert.equal(requests[1].options.body.platform,'android');
 });
 
-test('QR v2 intent, poll and cancellation use identical Firebase-scoped API endpoints without claim secrets',()=>{
+test('QR v3 intent transmits private QR credential and polls claimant-scoped status',()=>{
  const {api,requests}=apiHarness();
- api.createPairIntent('BG-000124');
+ api.createPairIntent('BG-000124','A'.repeat(43));
  api.pairIntentStatus('BG-000124','opaque-id');
  api.cancelPairIntent('BG-000124','opaque-id');
  assert.deepEqual(requests.map(x=>x.method),['POST','GET','DELETE']);
  assert.equal(requests[0].url,'https://example.test/api/v1/devices/BG-000124/pair-intents');
  assert.equal(requests[1].url,'https://example.test/api/v1/devices/BG-000124/pair-intents/opaque-id');
  assert.equal(requests[2].url,requests[1].url);
- assert.equal(JSON.stringify(requests[0].body),'{}');
+ assert.equal(JSON.stringify(requests[0].body),JSON.stringify({qrCredential:'A'.repeat(43)}));
  assert.equal(JSON.stringify(requests).includes('claimCode'),false);
 });

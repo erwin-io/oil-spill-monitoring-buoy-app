@@ -10,7 +10,7 @@ function harness(overrides={}){
  let uid='user-a';
  const intent={deviceId:'BG-000124',intentId:'intent-xyz',state:'WAITING_FOR_PAIR',expiresAt:new Date(Date.now()+300000).toISOString()};
  const api={
-  createPairIntent:async id=>{calls.created.push(id);return {...intent,deviceId:id}},
+  createPairIntent:async (id,secret)=>{calls.created.push([id,secret]);return {...intent,deviceId:id}},
   pairIntentStatus:async(id,i)=>{calls.poll.push([id,i]);return {...intent,deviceId:id,state:'CONFIRMED'}},
   cancelPairIntent:async(id,i)=>{calls.cancelled.push([id,i]);return {...intent,deviceId:id,state:'CANCELLED'}},
   devices:async()=>({items:[{id:'BG-000124'}]}),
@@ -51,11 +51,12 @@ function harness(overrides={}){
  });
  return {page:new output.exports.AddDevicePage(),calls,api,setUid:x=>{uid=x}};
 }
-test('QR v2 waiting requires confirmed backend ownership before device navigation',async()=>{
- const h=harness();await h.page.beginPairing('BG-000124');
+const qr={deviceId:'BG-000124',credential:'A'.repeat(43)};
+test('QR v3 waiting requires confirmed backend ownership before device navigation',async()=>{
+ const h=harness();await h.page.beginPairing(qr);
  assert.equal(h.page.state,'WAITING_FOR_PAIR');
  assert.equal(h.calls.boot,0);
- assert.deepEqual(h.calls.created,['BG-000124']);
+ assert.deepEqual(h.calls.created,[['BG-000124',qr.credential]]);
  await h.page.poll('BG-000124','intent-xyz',h.page.generation);
  assert.equal(h.page.state,'CONFIRMED');
  assert.equal(h.calls.boot,1);
@@ -65,7 +66,7 @@ test('QR v2 waiting requires confirmed backend ownership before device navigatio
  assert.equal(h.calls.cancelled.length,0,'Confirmed ownership must not be cancelled');
 });
 test('closing the modal cancels the precise pending API intent and abandons polling',async()=>{
- const h=harness();await h.page.beginPairing('BG-000124');
+ const h=harness();await h.page.beginPairing(qr);
  await h.page.close();
  assert.deepEqual(h.calls.cancelled,[['BG-000124','intent-xyz']]);
  assert.equal(h.page.intentId,'');
@@ -74,7 +75,7 @@ test('closing the modal cancels the precise pending API intent and abandons poll
 test('late confirmed status cannot navigate after cancellation',async()=>{
  let resolve;
  const h=harness({pairIntentStatus:()=>new Promise(r=>{resolve=r})});
- await h.page.beginPairing('BG-000124');
+ await h.page.beginPairing(qr);
  const pending=h.page.poll('BG-000124','intent-xyz',h.page.generation);
  await h.page.close();
  resolve({deviceId:'BG-000124',intentId:'intent-xyz',state:'CONFIRMED'});
@@ -85,7 +86,7 @@ test('late confirmed status cannot navigate after cancellation',async()=>{
 test('account switch aborts post-response state and prevents cross-user navigation',async()=>{
  let resolve;
  const h=harness({createPairIntent:()=>new Promise(r=>{resolve=r})});
- const starting=h.page.beginPairing('BG-000124');
+ const starting=h.page.beginPairing(qr);
  h.setUid('user-b');
  resolve({deviceId:'BG-000124',intentId:'intent-xyz',state:'WAITING_FOR_PAIR'});
  await starting;
@@ -95,14 +96,14 @@ test('account switch aborts post-response state and prevents cross-user navigati
 });
 test('server conflict remains visible and does not claim another account',async()=>{
  const h=harness({createPairIntent:async()=>{throw {status:409,error:{error:{code:'PAIRING_CONFLICT'}}}}});
- await h.page.beginPairing('BG-000124');
+ await h.page.beginPairing(qr);
  assert.equal(h.page.state,'CONFLICT');
- assert.match(h.page.error,/Another pairing attempt/);
+ assert.match(h.page.error,/pairing window/i);
  assert.equal(h.calls.routes.length,0);
 });
 test('offline polling interruption retries without falsely expiring or claiming',async()=>{
  const h=harness({pairIntentStatus:async()=>{throw {status:503}}});
- await h.page.beginPairing('BG-000124');
+ await h.page.beginPairing(qr);
  await h.page.poll('BG-000124','intent-xyz',h.page.generation);
  assert.equal(h.page.networkInterrupted,true);
  assert.equal(h.page.state,'WAITING_FOR_PAIR');

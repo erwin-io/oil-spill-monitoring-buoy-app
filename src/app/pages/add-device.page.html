@@ -7,10 +7,13 @@
 <ion-content class="pairing-content">
  <div class="page pairing-form">
   <h2 class="top-title">Connect your BlueGuard Buoy</h2>
-  <p class="hint">Scan the QR label showing your buoy's Device ID. The QR does not contain any passwords or secret keys. Your buoy must have Smart LTE service to connect.</p>
+  <p class="hint">Press RESET on your buoy, then scan its private QR label within five minutes. Keep the label private. Your buoy needs LTE service.</p>
   <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy || !!intentId">
    {{busy?'Preparing connection…':'Scan QR Code'}}
   </ion-button>
+  <label for="qr-payload">Private QR payload (desktop or camera-free pairing)</label>
+  <textarea id="qr-payload" class="qr-payload" aria-label="Private QR payload" [value]="qrPayloadText" (input)="qrPayloadText=$any($event.target).value" autocomplete="off" spellcheck="false" rows="3" [disabled]="busy || !!intentId"></textarea>
+  <ion-button expand="block" class="regular pairing-action" fill="outline" (click)="useQrPayload()" [disabled]="busy || !!intentId || !qrPayloadText.trim()">Use QR payload</ion-button>
   <div *ngIf="deviceId" class="card device-card" role="status">
    <span class="device-caption">Selected BlueGuard Buoy</span>
    <strong>{{deviceId}}</strong>
@@ -31,7 +34,7 @@
    <strong>Pairing expired</strong><p>Press PAIR again after starting a new pairing attempt.</p>
   </div>
   <div *ngIf="state==='CONFLICT'" class="card status-card" role="status">
-   <strong>Pairing conflict</strong><p>Multiple pairing attempts or another protocol are active. No account was selected. Cancel the old attempt and retry.</p>
+   <strong>Pairing window unavailable</strong><p>Press RESET and retry with your private QR label.</p>
   </div>
   <div *ngIf="state==='ALREADY_OWNED'" class="card status-card" role="status">
    <strong>Buoy already owned</strong><p>Only the current owner can initiate a secure transfer.</p>

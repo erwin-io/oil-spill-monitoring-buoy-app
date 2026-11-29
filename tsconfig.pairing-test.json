@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","compilerOptions":{"outDir":"./out-tsc/pairing-test","types":[]},"files":["src/pairing-test/main.ts"],"include":["src/**/*.d.ts"]}

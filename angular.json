@@ -39,6 +39,9 @@
               ]
             },
             "development": { "optimization": false, "sourceMap": true }
+            ,"pairing-test": { "optimization": false, "sourceMap": true,
+              "browser": "src/pairing-test/main.ts", "index": "src/pairing-test/index.html",
+              "tsConfig": "tsconfig.pairing-test.json" }
           },
           "defaultConfiguration": "production"
         },

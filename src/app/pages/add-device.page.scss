@@ -10,3 +10,4 @@ ion-content{flex:1;--background:#fff}
 .pairing-form .device-card strong{overflow-wrap:anywhere;font-size:1.2rem}
 .pairing-form .status-card{margin:14px 0;padding:18px}
 .card p{margin-bottom:0;color:#688092;line-height:1.5}
+.qr-payload{display:block;width:100%;box-sizing:border-box;margin:8px 0 12px;padding:12px;border:1px solid var(--ion-color-medium);border-radius:12px;background:var(--ion-background-color);color:var(--ion-text-color);font:inherit;resize:vertical}
