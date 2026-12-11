@@ -27,7 +27,13 @@ export class DevicesPage{
  constructor(){addIcons({addOutline});}
  private renderedUid:string|null=null;
  private loadingPromise?:Promise<void>;
- items:Device[]=[];invitations:Invitation[]=[];transfers:IncomingTransfer[]=[];
+ private localItems:Device[]=[];
+ get items():Device[]{
+  if(this.publicMonitoring){this.cache.version();return this.cache.peek<{items:Device[]}>('devices')?.items??this.localItems;}
+  return this.localItems;
+ }
+ set items(value:Device[]){this.localItems=value;}
+ invitations:Invitation[]=[];transfers:IncomingTransfer[]=[];
  term='';filter='ALL';loading=true;loadedOnce=false;error='';accepting='';
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get stale(){return this.cache.isStale('devices')||(!this.publicMonitoring&&(this.cache.isStale('invitations')||this.cache.isStale('transfers')));}

@@ -1,6 +1,9 @@
 import {Injectable,inject,signal} from '@angular/core';
 import {AuthService} from './auth.service';
 import {RealtimeService} from './realtime.service';
+import {ApiService} from './api.service';
+import {firstValueFrom} from 'rxjs';
+import type {Device} from './models';
 
 // Only these read-only screen snapshots are persisted, never JWTs, passwords,
 // device upload keys, claim codes, or Firebase email action credentials.
@@ -33,6 +36,7 @@ function transactionResult<T>(request:IDBRequest<T>):Promise<T>{
 export class ScreenCacheService{
  private auth=inject(AuthService);
  private realtime=inject(RealtimeService);
+ private api=inject(ApiService);
  private database?:Promise<IDBDatabase|null>;
  private currentUid:string|null=null;
  private entries=new Map<ScreenKey,Snapshot>();
@@ -258,10 +262,13 @@ export class ScreenCacheService{
   if(this.subscribedUid===uid&&this.subscribedIds===key)return;
   this.subscribedUid=uid;this.subscribedIds=key;
   this.realtime.connect(ids,()=>{
-   // New server data is available. No full GET on tab switching or Pusher.
-   // Read receipts, ownership changes and alerts are reconciled on manual
-   // refresh; never grant an action from this cached display.
+   // Legacy mode preserves manual refresh. Public monitoring refreshes one
+   // shared list per debounced Pusher event (or fallback poll), not per page.
    this.markStale();
+   if(this.auth.profile()?.publicMonitoring===true){
+    void this.fetch<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(true)),true)
+     .catch(()=>{/* Retain the stale marker and retry on the next event/poll. */});
+   }
   });
  }
  async clearOnLogout():Promise<void>{

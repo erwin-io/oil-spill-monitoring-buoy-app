@@ -6,16 +6,17 @@ import ts from 'typescript';
 
 const read=path=>readFileSync('src/app/'+path,'utf8');
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject};}
-function harness(){
+function harness(publicMonitoring=false){
  let uid='alice',connections=0,disconnects=0,rendering=false;
  const handlers={};
- class AuthService{} class RealtimeService{};
- const auth={profile:()=>uid?{uid}:null};
+ class AuthService{} class RealtimeService{}; class ApiService{};
+ let apiCalls=0;const api={devices:async()=>{apiCalls++;return {items:[{id:'live-buoy'}]}}};
+ const auth={profile:()=>uid?{uid,publicMonitoring}:null};
  const realtime={
   connect:(ids,cb)=>{connections++;handlers.change=cb;handlers.ids=ids},
   disconnect:()=>{if(rendering)throw new Error('Angular NG0600: Pusher disconnect during template');disconnects++}
  };
- const injected=new Map([[AuthService,auth],[RealtimeService,realtime]]);
+ const injected=new Map([[AuthService,auth],[RealtimeService,realtime],[ApiService,api]]);
  const transpiled=ts.transpileModule(read('core/screen-cache.service.ts'),{compilerOptions:{
   module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true
  }}).outputText;
@@ -27,12 +28,14 @@ function harness(){
    }};
    if(name==='./auth.service')return {AuthService};
    if(name==='./realtime.service')return {RealtimeService};
+   if(name==='./api.service')return {ApiService};
+   if(name==='rxjs')return {firstValueFrom:async x=>x};
    throw Error('Unexpected '+name);
   },console,Date,Promise,Map,Set
  });
  return {cache:new exports.ScreenCacheService(),setUid:value=>{uid=value},
   render:fn=>{rendering=true;try{return fn()}finally{rendering=false}},
-  stats:()=>({connections,disconnects}),handlers};
+  stats:()=>({connections,disconnects,apiCalls}),handlers};
 }
 test('first session load fetches once and zero additional GET on tab reentry, including empty data',async()=>{
  const h=harness();let fetches=0,updates=0;
@@ -143,4 +146,14 @@ test('NG0600 regression: template stale and snapshot getters never write signals
  await h.cache.fetch('devices',async()=>({items:[{id:'bob-buoy'}]}));
  assert.ok(h.stats().disconnects>before,'Imperative API load reconciles session and disconnects safely');
  assert.equal(h.cache.peek('devices').items[0].id,'bob-buoy');
+});
+
+test('public monitoring refreshes the shared device list once per coalesced event',async()=>{
+ const h=harness(true);
+ await h.cache.fetch('devices',async()=>({items:[{id:'old-buoy'}]}));
+ h.handlers.change();h.handlers.change();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(h.stats().apiCalls,1);
+ assert.equal(h.cache.peek('devices').items[0].id,'live-buoy');
+ assert.equal(h.cache.isStale('devices'),false);
 });

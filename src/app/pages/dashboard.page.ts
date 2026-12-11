@@ -26,7 +26,13 @@ export class DashboardPage{
  readonly realtime=inject(RealtimeService);
  private push=inject(PushService);
  constructor(){addIcons({addOutline,arrowForwardOutline});}
- devices:Device[]=[];alerts:Alert[]=[];
+ private localDevices:Device[]=[];
+ get devices():Device[]{
+  if(this.publicMonitoring){this.cache.version();return this.cache.peek<{items:Device[]}>('devices')?.items??this.localDevices;}
+  return this.localDevices;
+ }
+ set devices(value:Device[]){this.localDevices=value;}
+ alerts:Alert[]=[];
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;
  private loadingPromise?:Promise<void>;
