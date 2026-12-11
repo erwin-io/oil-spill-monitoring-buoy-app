@@ -12,3 +12,16 @@ export function parseDeviceQr(text:string):DeviceQr{
   throw new Error('This QR code is invalid or unsupported. Scan a BlueGuard version 3 private QR.');
  return {deviceId:qr['deviceId'],credential:qr['credential']};
 }
+
+/** Public monitoring label. No ownership credential, secret or arbitrary URL. */
+export interface PublicDeviceQr {deviceId:string}
+export function parsePublicDeviceQr(text:string):PublicDeviceQr{
+ let value:unknown;
+ try{value=JSON.parse(text)}catch{throw new Error('Scan a BlueGuard public device QR.')}
+ if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid BlueGuard QR.');
+ const qr=value as Record<string,unknown>;
+ if(Object.keys(qr).sort().join('|')!=='deviceId|v'||qr['v']!==1||
+    typeof qr['deviceId']!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(qr['deviceId']))
+  throw new Error('Invalid public device QR. Use a version 1 monitoring label.');
+ return {deviceId:qr['deviceId']};
+}

@@ -1,11 +1,36 @@
 import {uiError} from '../core/ui-error';
-import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink,ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';
+import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink,ActivatedRoute,Router} from '@angular/router';import {firstValueFrom} from 'rxjs';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonBackButton,IonButtons,IonInput,IonRefresher,IonRefresherContent} from '@ionic/angular/standalone';
-import {ApiService} from '../core/api.service';import {Device,Measurement,Health} from '../core/models';
+import {ApiService} from '../core/api.service';
+import {AuthService} from '../core/auth.service';
+import {ScreenCacheService} from '../core/screen-cache.service';import {Device,Measurement,Health} from '../core/models';
 @Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonBackButton,IonButtons,IonInput,IonRefresher,IonRefresherContent],templateUrl:'./device-detail.page.html',styleUrls:['./device-detail.page.scss']})
 export class DeviceDetailPage{
+ private auth=inject(AuthService);private cache=inject(ScreenCacheService);private router=inject(Router);
  private route=inject(ActivatedRoute);private api=inject(ApiService);id=this.route.snapshot.paramMap.get('id')??'';
  device?:Device;latest?:Measurement;health?:Health;busy=true;error='';inviteEmail='';inviteMessage='';inviting=false;transferEmail='';transferConfirmId='';transferring=false;transferMessage='';
+ removeConfirm=false;removing=false;
+ async removeBuoy(){
+  if(this.removing||!this.removeConfirm||!this.device?.publicMonitoring)return;
+  const uid=this.auth.currentUser()?.uid;if(!uid)return;
+  this.removing=true;this.error='';
+  try{
+   const result=await firstValueFrom(this.api.unsubscribeDevice(this.id));
+   if(this.auth.currentUser()?.uid!==uid)return;
+   if(result.deviceId!==this.id||result.subscribed!==false)throw new Error('Unexpected removal response.');
+   this.cache.markStale();
+   // Remove the local subscription immediately, including its Pusher channel.
+   const cached=this.cache.peek<{items:Device[]}>('devices');
+   if(cached)await this.cache.update('devices',{items:cached.items.filter(d=>d.id!==this.id)});
+   if(this.auth.currentUser()?.uid!==uid)return;
+   this.cache.connectRealtime();
+   this.device=undefined;this.latest=undefined;this.health=undefined;
+   await this.router.navigate(['/tabs/buoys']);
+   await this.auth.bootstrap();
+   await this.cache.fetch('devices',()=>firstValueFrom(this.api.devices(true)),true);
+  }catch(e){if(this.auth.currentUser()?.uid===uid)this.error=uiError(e);}
+  finally{this.removing=false;this.removeConfirm=false;}
+ }
  async ionViewWillEnter(){await this.load()}
  async load(e?:any){this.busy=true;this.error='';this.device=undefined;this.latest=undefined;this.health=undefined;try{
   this.device=await firstValueFrom(this.api.device(this.id));

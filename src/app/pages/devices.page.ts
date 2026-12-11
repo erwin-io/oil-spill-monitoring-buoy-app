@@ -29,7 +29,8 @@ export class DevicesPage{
  private loadingPromise?:Promise<void>;
  items:Device[]=[];invitations:Invitation[]=[];transfers:IncomingTransfer[]=[];
  term='';filter='ALL';loading=true;loadedOnce=false;error='';accepting='';
- get stale(){return this.cache.isStale('devices')||this.cache.isStale('invitations')||this.cache.isStale('transfers');}
+ get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
+ get stale(){return this.cache.isStale('devices')||(!this.publicMonitoring&&(this.cache.isStale('invitations')||this.cache.isStale('transfers')));}
  onSearch(value: string | null | undefined){this.term=value??''}
  onlineLabel(d:Device):string{
   if(d.status==='DISABLED')return 'Disabled';
@@ -50,22 +51,25 @@ export class DevicesPage{
   }
   if(this.loadingPromise){await this.loadingPromise;event?.target?.complete();return;}
   const force=forceFresh||Boolean(event);
-  const snapshot=['devices','invitations','transfers'].every(key=>this.cache.hasSnapshot(key as 'devices'|'invitations'|'transfers'));
+  const snapshot=this.publicMonitoring?this.cache.hasSnapshot('devices'):['devices','invitations','transfers'].every(key=>this.cache.hasSnapshot(key as 'devices'|'invitations'|'transfers'));
   this.loading=!snapshot&&!this.loadedOnce;
   this.error='';
   const task=(async()=>{
    try{
+    if(this.publicMonitoring){this.invitations=[];this.transfers=[];}
     await Promise.all([
      this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),data=>{
       if(uid!==this.auth.profile()?.uid)return;
       this.items=data.items;this.loadedOnce=true;this.loading=false;
      },force),
+     ...(!this.publicMonitoring?[
      this.cache.ensure<{items:Invitation[]}>('invitations',()=>firstValueFrom(this.api.invitations(force)),data=>{
       if(uid===this.auth.profile()?.uid){this.invitations=data.items;this.loadedOnce=true;this.loading=false;}
      },force),
      this.cache.ensure<{items:IncomingTransfer[]}>('transfers',()=>firstValueFrom(this.api.incomingTransfers(force)),data=>{
       if(uid===this.auth.profile()?.uid){this.transfers=data.items;this.loadedOnce=true;this.loading=false;}
      },force)
+     ]:[])
     ]);
     this.cache.connectRealtime();
    }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}

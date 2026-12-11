@@ -6,6 +6,18 @@
 </ion-toolbar></ion-header>
 <ion-content class="pairing-content">
  <div class="page pairing-form">
+  <ng-container *ngIf="publicMonitoring; else legacyPairing">
+   <h2 class="top-title">Add a BlueGuard Buoy</h2>
+   <p class="hint">Scan the public QR label to add this buoy to My Buoys. No reset, pairing, or device connection is required.</p>
+   <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy">{{busy?'Adding buoy…':'Scan QR Code'}}</ion-button>
+   <label for="public-qr">Public QR payload (camera-free option)</label>
+   <textarea id="public-qr" class="qr-payload" [value]="qrPayloadText" (input)="qrPayloadText=$any($event.target).value" autocomplete="off" spellcheck="false" rows="3" [disabled]="busy"></textarea>
+   <ion-button expand="block" class="regular pairing-action" fill="outline" (click)="useQrPayload()" [disabled]="busy || !qrPayloadText.trim()">Add buoy</ion-button>
+   <p *ngIf="deviceId" class="hint">Buoy: {{deviceId}}</p>
+   <p *ngIf="error" role="alert" class="error">{{error}}</p>
+   <ion-button fill="clear" class="pairing-cancel" (click)="close()" [disabled]="busy">Close</ion-button>
+  </ng-container>
+  <ng-template #legacyPairing>
   <h2 class="top-title">Connect your BlueGuard Buoy</h2>
   <p class="hint">Press RESET on your buoy, then scan its private QR label within five minutes. Keep the label private. Your buoy needs LTE service.</p>
   <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy || !!intentId">
@@ -46,5 +58,6 @@
   <ion-button *ngIf="deviceId && !busy && state!=='WAITING_FOR_PAIR' && state!=='PENDING' && state!=='CONFIRMED'"
      class="regular pairing-action" expand="block" fill="outline" (click)="retry()">Retry pairing</ion-button>
   <ion-button fill="clear" class="pairing-cancel" (click)="close()">{{intentId?'Cancel pairing':'Close'}}</ion-button>
+  </ng-template>
  </div>
 </ion-content>

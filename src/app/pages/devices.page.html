@@ -8,6 +8,14 @@
   <p *ngIf="loading&&loadedOnce" class="hint" role="status">Syncing your buoys…</p>
   <p *ngIf="stale&&!loading" class="hint" role="status">Buoy information may have changed. Pull down to refresh.</p>
   <div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button fill="outline" expand="block" (click)="load()">Retry loading</ion-button></div>
+  <section *ngIf="publicMonitoring&&(!loading||loadedOnce)">
+    <div *ngFor="let d of shown" class="card tap" [routerLink]="['/tabs/buoys',d.id]">
+     <div class="row"><strong>{{d.name}}</strong><span class="badge">{{d.latestClassification||'No reading'}}</span></div>
+     <p class="hint">{{d.id}} · {{onlineLabel(d)}} · Read-only monitoring</p>
+     <p class="hint">Last seen: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Never'}}</p>
+    </div>
+  </section>
+  <ng-container *ngIf="!publicMonitoring">
   <section *ngIf="(!loading||loadedOnce)&&transfers.length"><h3>Ownership transfers</h3>
    <div *ngFor="let transfer of transfers" class="card">
     <strong>{{transfer.deviceId}}</strong>
@@ -20,9 +28,10 @@
   <section *ngIf="(!loading||loadedOnce)&&owned.length"><h3>Owned</h3><div *ngFor="let d of owned" class="card tap" [routerLink]="['/tabs/buoys',d.id]"><div class="row"><strong>{{d.name}}</strong><span class="badge">{{d.latestClassification||'No reading'}}</span></div><p class="hint">{{d.id}} · Battery {{d.batteryPercent??'—'}}% · GSM {{d.signalStrengthDbm??'—'}} dBm</p><p class="hint">Status: <strong>{{onlineLabel(d)}}</strong> · Last seen: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Never'}}</p></div></section>
   <section *ngIf="(!loading||loadedOnce)&&shared.length"><h3>Shared with me</h3><div *ngFor="let d of shared" class="card tap" [routerLink]="['/tabs/buoys',d.id]"><div class="row"><strong>{{d.name}}</strong><span class="badge">{{d.latestClassification||'No reading'}}</span></div><p class="hint">{{d.id}} · Status: <strong>{{onlineLabel(d)}}</strong> · Read-only access</p></div></section>
   <section *ngIf="(!loading||loadedOnce)&&legacy.length"><h3>Available during setup</h3><div *ngFor="let d of legacy" class="card tap" [routerLink]="['/tabs/buoys',d.id]"><strong>{{d.name}}</strong><p class="hint">{{d.id}} · {{onlineLabel(d)}}</p></div></section>
+  </ng-container>
   <div *ngIf="(!loading||loadedOnce)&&!items.length&&!invitations.length&&!transfers.length&&!error" class="blueguard-empty-layout" role="status">
     <app-empty-state kind="buoys" title="No buoys yet"
-      description="Your connected and shared buoys appear here. Tap + to pair your device."></app-empty-state>
+      [description]="publicMonitoring?'Tap + and scan a public buoy QR to start monitoring.':'Your connected and shared buoys appear here. Tap + to pair your device.'"></app-empty-state>
   </div>
   <div *ngIf="(!loading||loadedOnce)&&items.length&&!shown.length" class="empty">No matching buoys.</div>
 </div><ion-fab slot="fixed" vertical="bottom" horizontal="end"><ion-fab-button aria-label="Add buoy" (click)="addDeviceModal.open()"><ion-icon name="add-outline"></ion-icon></ion-fab-button></ion-fab></ion-content>

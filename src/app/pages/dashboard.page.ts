@@ -35,7 +35,8 @@ export class DashboardPage{
  get suspicious(){return this.devices.filter(d=>['INTERFERENCE','INCONCLUSIVE'].includes(d.latestClassification??'')).length}
  get lowBattery(){return this.devices.filter(d=>d.batteryPercent!==undefined&&d.batteryPercent<20).length}
  get maintenance(){return this.devices.filter(d=>d.cellStatus==='MAINTENANCE_REQUIRED').length}
- get recentMeasurements(){return this.devices.filter(d=>d.lastMeasurementAt).sort((a,b)=>Date.parse(b.lastMeasurementAt??'')-Date.parse(a.lastMeasurementAt??'')).slice(0,5)}
+ get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
+ get recentMeasurements(){return this.devices.filter(d=>d.lastMeasurementAt||(d.publicMonitoring&&d.latestMeasurementId&&d.lastSeenAt)).sort((a,b)=>Date.parse(b.lastMeasurementAt??b.lastSeenAt??'')-Date.parse(a.lastMeasurementAt??a.lastSeenAt??'')).slice(0,5)}
  get stale(){return this.cache.isStale('devices')||this.cache.isStale('alerts');}
  async ionViewWillEnter(){await this.reload();await this.push.start();}
  // Realtime lives for the authenticated session; tab switches do not reconnect.

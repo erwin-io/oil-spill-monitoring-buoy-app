@@ -29,6 +29,12 @@ export interface PairIntent {deviceId:string;intentId:string;state:PairState;exp
   })());
  }
  device(id:string):Observable<Device>{return this.http.get<Device>(`${this.url}/devices/${encodeURIComponent(id)}`)}
+ subscribeDevice(id:string):Observable<{deviceId:string;subscribed:boolean}>{
+  return this.http.put<{deviceId:string;subscribed:boolean}>(`${this.url}/devices/${encodeURIComponent(id)}/subscription`,{});
+ }
+ unsubscribeDevice(id:string):Observable<{deviceId:string;subscribed:boolean}>{
+  return this.http.delete<{deviceId:string;subscribed:boolean}>(`${this.url}/devices/${encodeURIComponent(id)}/subscription`);
+ }
  // The private QR credential is sent only to the authenticated API over HTTPS.
  createPairIntent(id:string,qrCredential:string):Observable<PairIntent>{
   return this.http.post<PairIntent>(`${this.url}/devices/${encodeURIComponent(id)}/pair-intents`,{qrCredential});

@@ -109,3 +109,20 @@ test('offline polling interruption retries without falsely expiring or claiming'
  assert.equal(h.page.state,'WAITING_FOR_PAIR');
  assert.equal(h.calls.routes.length,0);
 });
+
+test('public monitoring writes a subscription without pairing or polling',async()=>{
+ const h=harness({subscribeDevice:async id=>({deviceId:id,subscribed:true})});
+ await h.page.beginMonitoring('BG-000124');
+ assert.equal(h.calls.created.length,0);
+ assert.equal(h.calls.poll.length,0);
+ assert.equal(h.calls.boot,1);
+ assert.equal(h.calls.fetch,1);
+ assert.equal(h.calls.routes[0][0][1],'BG-000124');
+});
+test('public subscription does not navigate after account switch',async()=>{
+ let resolve;
+ const h=harness({subscribeDevice:()=>new Promise(r=>{resolve=r})});
+ const task=h.page.beginMonitoring('BG-000124');h.setUid('other');
+ resolve({deviceId:'BG-000124',subscribed:true});await task;
+ assert.equal(h.calls.routes.length,0);
+});

@@ -7,7 +7,7 @@ import {BarcodeScanner,BarcodeFormat} from '@capacitor-mlkit/barcode-scanning';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonButtons,IonIcon,ModalController} from '@ionic/angular/standalone';
 import {ApiService,PairState} from '../core/api.service';
 import {AuthService} from '../core/auth.service';
-import {parseDeviceQr,DeviceQr} from '../core/pairing-code';
+import {parseDeviceQr,DeviceQr,parsePublicDeviceQr,PublicDeviceQr} from '../core/pairing-code';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {ScreenCacheService} from '../core/screen-cache.service';
@@ -25,6 +25,7 @@ export class AddDevicePage implements OnDestroy {
  deviceId='';intentId='';state:PairState|''='';expiresAt='';
  qrPayloadText='';private qr?:DeviceQr;
  busy=false;error='';networkInterrupted=false;
+ get publicMonitoring(){return this.auth.profile?.()?.publicMonitoring===true;}
  private timer?:ReturnType<typeof setTimeout>;
  private generation=0;private claimantUid='';private finished=false;
  private readonly sessionEnded=()=>{void this.cancelCurrent()};
@@ -64,9 +65,9 @@ export class AddDevicePage implements OnDestroy {
   this.error='';this.networkInterrupted=false;
   if(this.busy||this.intentId)return;
   if(!Capacitor.isNativePlatform()||!Capacitor.isPluginAvailable('BarcodeScanner')){
-   this.error='Paste the private QR payload below to pair in this browser.';return;
+   this.error=this.publicMonitoring?'Paste the public QR payload below to add a buoy.':'Paste the private QR payload below to pair in this browser.';return;
   }
-  const epoch=this.generation;let found:DeviceQr|undefined;
+  const epoch=this.generation;let found:DeviceQr|PublicDeviceQr|undefined;
   this.busy=true;
   try{
    if(!(await BarcodeScanner.isSupported()).supported)throw new Error('This device does not support QR scanning.');
@@ -76,18 +77,46 @@ export class AddDevicePage implements OnDestroy {
    }
    const result=await BarcodeScanner.scan({formats:[BarcodeFormat.QrCode]});
    if(epoch!==this.generation)return;
-   if(result.barcodes.length)found=parseDeviceQr(result.barcodes[0].rawValue);
+   if(result.barcodes.length)found=this.publicMonitoring?parsePublicDeviceQr(result.barcodes[0].rawValue):parseDeviceQr(result.barcodes[0].rawValue);
    else this.error='No QR code detected. Try scanning again.';
   }catch(e){if(epoch===this.generation)this.error=uiError(e)}
   finally{if(epoch===this.generation)this.busy=false}
-  if(found&&epoch===this.generation)await this.beginPairing(found);
+  if(found&&epoch===this.generation){
+   if(this.publicMonitoring)await this.beginMonitoring(found.deviceId);
+   else if('credential' in found)await this.beginPairing(found);
+  }
  }
  async useQrPayload():Promise<void>{
   try{
+   if(this.publicMonitoring){
+    const qr=parsePublicDeviceQr(this.qrPayloadText.trim());
+    this.qrPayloadText='';await this.beginMonitoring(qr.deviceId);return;
+   }
    const qr=parseDeviceQr(this.qrPayloadText.trim());
    this.qrPayloadText='';
    await this.beginPairing(qr);
   }catch(e){this.error=uiError(e)}
+ }
+ /** One authenticated subscription write, no pairing or device handshake. */
+ async beginMonitoring(id:string):Promise<void>{
+  if(this.busy)return;
+  this.stop();const epoch=this.generation;
+  const user=this.auth.currentUser();
+  if(!user){this.error='Sign in before adding a buoy.';return;}
+  this.claimantUid=user.uid;this.deviceId=id;this.error='';this.busy=true;
+  try{
+   const result=await firstValueFrom(this.api.subscribeDevice(id));
+   if(!this.valid(epoch))return;
+   if(result.deviceId!==id||result.subscribed!==true)throw new Error('Unexpected subscription response.');
+   await this.auth.bootstrap();
+   if(!this.valid(epoch))return;
+   this.cache.markStale(['devices','alerts']);
+   await this.cache.fetch('devices',()=>firstValueFrom(this.api.devices(true)),true);
+   if(!this.valid(epoch))return;
+   await this.modal.close();
+   await this.router.navigate(['/tabs/buoys',id]);
+  }catch(e){if(this.valid(epoch))this.error=uiError(e);}
+  finally{if(this.valid(epoch))this.busy=false;}
  }
  /** Called only after a validated QR scan or explicit payload input. */
  async beginPairing(qr:DeviceQr):Promise<void>{
