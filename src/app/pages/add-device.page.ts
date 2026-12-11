@@ -9,14 +9,12 @@ import {ApiService,PairState} from '../core/api.service';
 import {AuthService} from '../core/auth.service';
 import {parseDeviceQr,DeviceQr,parsePublicDeviceQr,PublicDeviceQr} from '../core/pairing-code';
 import {uiError} from '../core/ui-error';
-import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {ScreenCacheService} from '../core/screen-cache.service';
 import {addIcons} from 'ionicons';
 import {closeOutline} from 'ionicons/icons';
 
 @Component({selector:'app-add-device',standalone:true,imports:[CommonModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonButtons,IonIcon],templateUrl:'./add-device.page.html',styleUrls:['./add-device.page.scss']})
 export class AddDevicePage implements OnDestroy {
- readonly modal=inject(AddDeviceModalService);
  private readonly cache=inject(ScreenCacheService);
  private readonly modalController=inject(ModalController);
  private readonly api=inject(ApiService);
@@ -55,6 +53,19 @@ export class AddDevicePage implements OnDestroy {
   const top=await this.modalController.getTop();
   if(top){await top.dismiss(undefined,'cancel');return}
   await this.router.navigateByUrl('/tabs/overview');
+ }
+ /** Use Ionic's actual modal element, not the opener service. Dismissal
+  * destroys this page, so check the captured user again before navigation. */
+ private async openAddedBuoy(id:string,epoch:number):Promise<void>{
+  const uid=this.claimantUid;
+  const top=await this.modalController.getTop();
+  if(!this.valid(epoch))return;
+  if(top){
+   const dismissed=await top.dismiss(undefined,'success');
+   if(!dismissed)throw new Error('Buoy added. Close this screen and open My Buoys.');
+  }
+  if(this.auth.currentUser()?.uid!==uid)return;
+  await this.router.navigate(['/tabs/buoys',id]);
  }
  ionViewWillLeave():void{void this.cancelCurrent()}
  ngOnDestroy():void{
@@ -104,18 +115,19 @@ export class AddDevicePage implements OnDestroy {
   const user=this.auth.currentUser();
   if(!user){this.error='Sign in before adding a buoy.';return;}
   this.claimantUid=user.uid;this.deviceId=id;this.error='';this.busy=true;
+  let subscribed=false;
   try{
    const result=await firstValueFrom(this.api.subscribeDevice(id));
    if(!this.valid(epoch))return;
    if(result.deviceId!==id||result.subscribed!==true)throw new Error('Unexpected subscription response.');
+   subscribed=true;
    await this.auth.bootstrap();
    if(!this.valid(epoch))return;
    this.cache.markStale(['devices','alerts']);
    await this.cache.fetch('devices',()=>firstValueFrom(this.api.devices(true)),true);
    if(!this.valid(epoch))return;
-   await this.modal.close();
-   await this.router.navigate(['/tabs/buoys',id]);
-  }catch(e){if(this.valid(epoch))this.error=uiError(e);}
+   await this.openAddedBuoy(id,epoch);
+  }catch(e){if(this.valid(epoch))this.error=subscribed?'Buoy added. Close this screen and refresh My Buoys.':uiError(e);}
   finally{if(this.valid(epoch))this.busy=false;}
  }
  /** Called only after a validated QR scan or explicit payload input. */
@@ -179,8 +191,7 @@ export class AddDevicePage implements OnDestroy {
    this.cache.markStale(['devices','alerts','invitations','transfers']);
    await this.cache.fetch('devices',async()=>await firstValueFrom(this.api.devices(true)),true);
    if(!this.valid(epoch))return;
-   await this.modal.close();
-   await this.router.navigate(['/tabs/buoys',id]);
+   await this.openAddedBuoy(id,epoch);
   }catch{
    if(this.valid(epoch)){
     this.error='Device connected on the server. Refresh My Buoys to load your new access.';

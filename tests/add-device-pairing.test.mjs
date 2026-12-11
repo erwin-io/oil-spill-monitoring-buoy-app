@@ -5,8 +5,8 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 function harness(overrides={}){
- class ApiService{} class AuthService{} class Router{} class ModalController{} class ScreenCacheService{} class AddDeviceModalService{}
- const calls={created:[],cancelled:[],poll:[],routes:[],stale:[],fetch:0,modalClosed:0,boot:0};
+ class ApiService{} class AuthService{} class Router{} class ModalController{} class ScreenCacheService{}
+ const calls={created:[],cancelled:[],poll:[],routes:[],stale:[],fetch:0,modalClosed:0,modalRoles:[],boot:0};
  let uid='user-a';
  const intent={deviceId:'BG-000124',intentId:'intent-xyz',state:'WAITING_FOR_PAIR',expiresAt:new Date(Date.now()+300000).toISOString()};
  const api={
@@ -18,11 +18,11 @@ function harness(overrides={}){
  };
  const auth={currentUser:()=>uid?{uid}:null,bootstrap:async()=>{calls.boot++}};
  const router={navigate:async(...args)=>{calls.routes.push(args);return true},navigateByUrl:async()=>true};
- const modalController={getTop:async()=>({dismiss:async()=>{calls.modalClosed++}})};
+ let dismissHook=()=>{};
+ const modalController={getTop:async()=>({dismiss:async(_data,role)=>{calls.modalClosed++;calls.modalRoles.push(role);dismissHook();return true}})};
  const cache={markStale:keys=>{calls.stale.push(keys)},fetch:async(key,loader)=>{calls.fetch++;return loader()}};
- const service={close:async()=>{calls.modalClosed++}};
  const deps=new Map([[ApiService,api],[AuthService,auth],[Router,router],
-  [ModalController,modalController],[ScreenCacheService,cache],[AddDeviceModalService,service]]);
+  [ModalController,modalController],[ScreenCacheService,cache]]);
  const ions=Object.fromEntries(['IonContent','IonHeader','IonToolbar','IonTitle','IonButton','IonButtons','IonIcon'].map(i=>[i,class{}]));
  const requires={
   '@angular/core':{Component:()=>cls=>cls,inject:t=>deps.get(t)},
@@ -36,7 +36,6 @@ function harness(overrides={}){
   '../core/auth.service':{AuthService},
   '../core/pairing-code':{parseDeviceQr:value=>JSON.parse(value)},
   '../core/ui-error':{uiError:e=>e?.message??'Connection failed'},
-  '../core/add-device-modal.service':{AddDeviceModalService},
   '../core/screen-cache.service':{ScreenCacheService},
   'ionicons':{addIcons:()=>{}},
   'ionicons/icons':{closeOutline:{}}
@@ -49,7 +48,7 @@ function harness(overrides={}){
   exports:output.exports,require:n=>{if(!(n in requires))throw Error('Unexpected import: '+n);return requires[n]},
   console,setTimeout:()=>1,clearTimeout:()=>{},Date
  });
- return {page:new output.exports.AddDevicePage(),calls,api,setUid:x=>{uid=x}};
+ return {page:new output.exports.AddDevicePage(),calls,api,setUid:x=>{uid=x},onDismiss:fn=>{dismissHook=fn}};
 }
 const qr={deviceId:'BG-000124',credential:'A'.repeat(43)};
 test('QR v3 waiting requires confirmed backend ownership before device navigation',async()=>{
@@ -117,6 +116,8 @@ test('public monitoring writes a subscription without pairing or polling',async(
  assert.equal(h.calls.poll.length,0);
  assert.equal(h.calls.boot,1);
  assert.equal(h.calls.fetch,1);
+ assert.equal(h.calls.modalClosed,1);
+ assert.deepEqual(h.calls.modalRoles,['success']);
  assert.equal(h.calls.routes[0][0][1],'BG-000124');
 });
 test('public subscription does not navigate after account switch',async()=>{
@@ -124,5 +125,21 @@ test('public subscription does not navigate after account switch',async()=>{
  const h=harness({subscribeDevice:()=>new Promise(r=>{resolve=r})});
  const task=h.page.beginMonitoring('BG-000124');h.setUid('other');
  resolve({deviceId:'BG-000124',subscribed:true});await task;
+ assert.equal(h.calls.routes.length,0);
+});
+
+test('successful subscription dismisses real Ionic overlay even when page is destroyed',async()=>{
+ const h=harness({subscribeDevice:async id=>({deviceId:id,subscribed:true})});
+ h.onDismiss(()=>h.page.ngOnDestroy());
+ await h.page.beginMonitoring('123456');
+ assert.equal(h.calls.modalClosed,1);
+ assert.deepEqual(h.calls.modalRoles,['success']);
+ assert.equal(h.page.error,'');
+ assert.equal(h.calls.routes[0][0][1],'123456');
+});
+test('account switch during overlay dismissal prevents navigation',async()=>{
+ const h=harness({subscribeDevice:async id=>({deviceId:id,subscribed:true})});
+ h.onDismiss(()=>{h.page.ngOnDestroy();h.setUid('other')});
+ await h.page.beginMonitoring('123456');
  assert.equal(h.calls.routes.length,0);
 });
