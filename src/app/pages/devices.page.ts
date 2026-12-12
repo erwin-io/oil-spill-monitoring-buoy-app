@@ -46,7 +46,7 @@ export class DevicesPage{
   const age=Date.now()-Date.parse(d.lastSeenAt);
   return Number.isFinite(age)&&age>=0&&age<60*60*1000?'Online':'Offline';
  }
- get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||readingStatus(d.latestClassification,d.latestMeasurementSchema)===this.filter))}
+ get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||readingStatus(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags)===this.filter))}
  get owned(){return this.shown.filter(d=>d.access==='OWNER')}
  get shared(){return this.shown.filter(d=>d.access==='VIEWER')}
  get legacy(){return this.shown.filter(d=>d.access!=='OWNER'&&d.access!=='VIEWER')}

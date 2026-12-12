@@ -1,17 +1,34 @@
 import type {Device,Measurement} from './models';
 
-export function readingStatus(value?:string|null,schema?:number):string{
- if(!value)return 'Awaiting reading';
- // The V7 pilot is not independently validated.
- if(schema===7)return 'Unable to determine';
+const RETEST_FLAGS=['SPECTRUM_OUTSIDE_TRAINING_RANGE','LOW_MODEL_CONFIDENCE','MODEL_INPUT_INVALID','SENSOR_ERROR','SATURATED'];
+export function readingStatus(value?:string|null,schema?:number,flags?:string[]):string{
+ if(!value)return 'Awaiting oil check';
+ if(schema===7||value==='OIL_CHECK_RETEST'||value==='OIL_CHECK_UNVERIFIED'){
+  return value==='OIL_CHECK_RETEST'||flags?.some(flag=>RETEST_FLAGS.includes(flag))
+   ?'Oil check: retest needed':'Oil check: not verified';
+ }
  switch(value){
   case 'NORMAL':return 'No oil detected';
   case 'PETROLEUM':case 'PETROLEUM_OIL':return 'Possible oil detected';
-  default:return 'Unable to determine';
+  case 'INTERFERENCE':return 'Oil check: retest needed';
+  default:return 'Oil check: not verified';
  }
 }
 export function resultTone(value:string):string{
- return value==='No oil detected'?'normal':value==='Possible oil detected'?'oil':'unclear';
+ return value==='No oil detected'?'normal':value==='Possible oil detected'?'oil':value==='Oil check: retest needed'?'retest':'unclear';
+}
+export function oilSignalLabel(value?:string|null):string|null{
+ return value==='OIL_LIKE_SIGNAL'?'Oil-like signal':value==='NO_OIL_LIKE_SIGNAL'?'No oil-like signal':null;
+}
+export function retestReason(flags?:string[]):string|null{
+ if(flags?.includes('SPECTRUM_OUTSIDE_TRAINING_RANGE'))return 'Reading outside the tested range';
+ if(flags?.includes('LOW_MODEL_CONFIDENCE'))return 'Oil signal not reliable enough';
+ if(flags?.some(flag=>RETEST_FLAGS.includes(flag)))return 'Reading needs another check';
+ return null;
+}
+export function compareReadingTime(a:Measurement,b:Measurement):number{
+ const time=(v?:string|null)=>Date.parse(validTime(v)??'')||0;
+ return time(b.measuredAt)-time(a.measuredAt)||time(b.receivedAt)-time(a.receivedAt);
 }
 export function connectivity(d:Device,now=Date.now()):string{
  if(d.status==='DISABLED')return 'Disabled';
@@ -53,6 +70,6 @@ export async function recentReadings(devices:Device[],load:(id:string)=>Promise<
  }
  const sortTime=(m:Measurement)=>Date.parse((byReceipt?validTime(m.receivedAt):validTime(m.measuredAt))??'')||0;
  const seen=new Set<string>();
- return rows.sort((a,b)=>sortTime(b.reading)-sortTime(a.reading))
+ return rows.sort((a,b)=>byReceipt?sortTime(b.reading)-sortTime(a.reading):compareReadingTime(a.reading,b.reading))
   .filter(row=>{const id=row.deviceId+'|'+row.reading.measurementId;if(seen.has(id))return false;seen.add(id);return true;}).slice(0,5);
 }

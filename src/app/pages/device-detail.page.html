@@ -5,9 +5,11 @@
     <div class="card status-card">
       <div class="row"><strong>Connection</strong><span>{{connectivity(d)}}</span></div>
       <p class="hint">Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>
-      <h3>Latest water reading</h3>
-      <h2 class="reading-result" [attr.data-tone]="resultTone(readingStatus(d.latestClassification,d.latestMeasurementSchema))">{{readingStatus(d.latestClassification,d.latestMeasurementSchema)}}</h2>
-      <p *ngIf="d.latestMeasurementSchema===7">The detection system is still being tested. This reading is not a confirmed oil or clean-water result.</p>
+      <h3>Latest oil check</h3>
+      <h2 class="reading-result" [attr.data-tone]="resultTone(readingStatus(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags))">{{readingStatus(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags)}}</h2>
+      <p *ngIf="d.latestMeasurementSchema===7">This is an experimental oil check, not a confirmed oil spill or clean-water result.</p>
+      <p *ngIf="retestReason(latest?.qualityFlags??d.latestQualityFlags) as reason">{{reason}}</p>
+      <p *ngIf="oilSignalLabel(latest?.oilSignal) as signal">Experimental: {{signal}}</p>
       <p>Reading time: {{d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'Unavailable'}}</p>
       <p *ngIf="connectivity(d)!=='Online'">The last reading may be outdated.</p>
     </div>

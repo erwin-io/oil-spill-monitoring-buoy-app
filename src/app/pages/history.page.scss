@@ -1,3 +1,5 @@
 .card p{font-size:.86rem;color:#688092}.card summary{color:#087a92;cursor:pointer}
 
 .filters label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-weight:600}.filters input,.filters select{width:100%;box-sizing:border-box;border:1px solid var(--ion-color-medium);border-radius:8px;padding:10px;background:var(--ion-background-color);color:var(--ion-text-color)}.reading-result[data-tone="normal"]{color:#176b43}.reading-result[data-tone="oil"]{color:#a14316}.reading-result[data-tone="unclear"]{color:#765918}
+
+.reading-result[data-tone="retest"]{color:#92510d}.card .reading-result{line-height:1.35}.card p{margin:6px 0}.card details{margin-top:8px}

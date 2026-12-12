@@ -1,4 +1,4 @@
-import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,type ReadingEntry} from '../core/reading-display';
+import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,oilSignalLabel,retestReason,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -34,7 +34,7 @@ export class DashboardPage{
  }
  set devices(value:Device[]){this.localDevices=value;}
  alerts:Alert[]=[];
- readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;
+ readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  recentError='';recentBusy=false;
  get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId));}
  get openAlerts(){return this.alerts.filter(a=>a.status==='OPEN').length}
@@ -80,10 +80,10 @@ export class DashboardPage{
     this.cache.connectRealtime();
     if(this.devices.length){
      this.recentBusy=true;this.recentError='';
-     const fresh=force||this.cache.isStale('recent-readings');
+     const fresh=force||this.cache.isStale('recent-readings')||!this.cache.hasSnapshot('recent-readings');
      const devices=[...this.devices];
      try{await this.cache.fetch<ReadingEntry[]>('recent-readings',async()=>{
-      const rows=await recentReadings(devices,async id=>(await firstValueFrom(this.api.history(id,undefined,5,fresh))).items,this.publicMonitoring);
+      const rows=await recentReadings(devices,async id=>(await firstValueFrom(this.api.history(id,undefined,5,fresh,'measuredAt'))).items,false);
       if(uid!==this.auth.profile()?.uid||devices.map(d=>d.id).sort().join('|')!==this.devices.map(d=>d.id).sort().join('|'))throw Error('Buoy list changed while loading readings');
       return rows;
      },fresh);}catch(e){if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);}finally{this.recentBusy=false;}

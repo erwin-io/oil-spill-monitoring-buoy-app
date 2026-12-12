@@ -47,6 +47,7 @@ test('measurement/history/health UI clients use scoped REST routes and cursor pa
  ]);
  assert.equal(requests[3].opts.params.cursor,'sample_cursor');
  assert.equal(requests[3].opts.params.limit,'20');
+ assert.equal(requests[3].opts.params.order,'measuredAt');
 });
 test('alerts, acknowledged status and versioned device config use correct HTTP contracts',()=>{
  const {api,requests}=apiHarness();
