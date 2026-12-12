@@ -13,7 +13,11 @@
    <div class="hero-head"><span>Network overview</span><span class="hero-badge">Last known</span></div>
    <div class="hero-body">
     <div class="connection-ring" [style.--coverage]="(online/devices.length*100)+'%'" aria-hidden="true"><div class="ring-center"><strong>{{online}}<small>/{{devices.length}}</small></strong><span>Online</span></div></div>
-    <div class="hero-metrics"><div><span class="hero-dot online-dot"></span><strong>{{online}}</strong><span>Online</span></div><div><span class="hero-dot"></span><strong>{{devices.length-online}}</strong><span>Not online</span></div><a routerLink="/tabs/alerts"><strong>{{openAlerts}}</strong><span>Open alerts (loaded)</span></a></div>
+    <div class="hero-metrics">
+     <div class="hero-metric"><span class="hero-dot online-dot" aria-hidden="true"></span><strong>{{online}}</strong><span class="metric-label">Online</span></div>
+     <div class="hero-metric"><span class="hero-dot" aria-hidden="true"></span><strong>{{devices.length-online}}</strong><span class="metric-label">Not online</span></div>
+     <a class="hero-metric" routerLink="/tabs/alerts"><span class="hero-dot alert-dot" aria-hidden="true"></span><strong>{{openAlerts}}</strong><span class="metric-label">Open alerts (loaded)</span></a>
+    </div>
    </div>
    <div class="hero-foot"> <span *ngIf="updated;else notSynced">Synced {{updated|date:'MMM d, h:mm a'}}</span><ng-template #notSynced><span>Not yet synced</span></ng-template><span *ngIf="stale">Update available</span></div>
   </section>

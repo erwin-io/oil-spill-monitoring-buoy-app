@@ -41,3 +41,12 @@ test('native Ionic calendar, refresh gesture and profile shortcut are wired',()=
  assert.match(page('alert-detail'),/alertAction\(a.type\)/);
  assert.match(page('trends'),/selected.label/);
 });
+
+test('network overview uses a shared indicator, count and label column for all three metrics',()=>{
+ const html=page('dashboard'),css=page('dashboard','scss');
+ assert.equal((html.match(/class="hero-metric"/g)||[]).length,3);
+ assert.match(html,/<a class="hero-metric" routerLink="\/tabs\/alerts"><span class="hero-dot alert-dot"/);
+ assert.match(css,/\.hero-metric\{grid-column:1\/-1;display:grid;grid-template-columns:8px 3\.5ch minmax\(0,1fr\)/);
+ assert.match(css,/font-variant-numeric:tabular-nums/);
+ assert.match(css,/grid-template-columns:subgrid/);
+});
