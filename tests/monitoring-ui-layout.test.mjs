@@ -29,3 +29,15 @@ test('buoy details preserve truthful missing telemetry, management and all exist
  assert.match(html,/\(click\)="requestTransfer\(\)"/);
  assert.match(html,/\(click\)="invite\(\)"/);
 });
+
+test('native Ionic calendar, refresh gesture and profile shortcut are wired',()=>{
+ const history=page('history'),home=page('dashboard');
+ assert.match(history,/<ion-datetime presentation="date"/);
+ assert.doesNotMatch(history,/<input type="date"/);
+ assert.match(history,/\(ionRefresh\)="refresh\(\$event\)"/);
+ assert.match(history,/qualityFlag\(flag\)/);
+ assert.match(home,/routerLink="\/tabs\/profile" class="profile-shortcut"/);
+ assert.match(page('alerts'),/notificationTone\(a.severity\)/);
+ assert.match(page('alert-detail'),/alertAction\(a.type\)/);
+ assert.match(page('trends'),/selected.label/);
+});

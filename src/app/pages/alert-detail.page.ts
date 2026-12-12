@@ -1,8 +1,8 @@
-import {alertTitle,alertAction} from '../core/reading-display';
+import {alertTitle,alertAction,notificationTone,notificationLabel} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
-import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {RouterLink,ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton} from '@ionic/angular/standalone';import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {ScreenCacheService} from '../core/screen-cache.service';import {Alert,Device} from '../core/models';
-@Component({standalone:true,imports:[CommonModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton],templateUrl:'./alert-detail.page.html',styleUrls:['./alert-detail.page.scss']})export class AlertDetailPage{
- readonly alertTitle=alertTitle;readonly alertAction=alertAction;
+import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {RouterLink,ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent} from '@ionic/angular/standalone';import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {ScreenCacheService} from '../core/screen-cache.service';import {Alert,Device} from '../core/models';
+@Component({standalone:true,imports:[CommonModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent],templateUrl:'./alert-detail.page.html',styleUrls:['./alert-detail.page.scss']})export class AlertDetailPage{
+ readonly alertTitle=alertTitle;readonly notificationTone=notificationTone;readonly notificationLabel=notificationLabel;readonly alertAction=alertAction;
  private api=inject(ApiService);readonly auth=inject(AuthService);
  readonly cache=inject(ScreenCacheService);
  id=inject(ActivatedRoute).snapshot.paramMap.get('id')??'';
@@ -15,6 +15,7 @@ import {Component,inject} from '@angular/core';import {CommonModule} from '@angu
    this.access==='LEGACY_VIEWER'&&this.auth.profile()?.role==='OPERATOR';
  }
  async ionViewWillEnter(){await this.load();}
+ async refresh(event:{target:EventTarget|null}){try{await this.load(true);}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
  async load(force=false){
   const uid=this.auth.profile()?.uid??null;
   if(this.renderedUid!==uid){

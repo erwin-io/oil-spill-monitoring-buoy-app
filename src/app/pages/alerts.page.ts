@@ -1,4 +1,4 @@
-import {alertTitle} from '../core/reading-display';
+import {alertTitle,notificationTone,notificationLabel} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {EmptyStateComponent} from './empty-state.component';
 import {Component,inject} from '@angular/core';
@@ -17,7 +17,7 @@ import {checkmarkDoneOutline} from 'ionicons/icons';
  imports:[CommonModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonRefresher,IonRefresherContent,IonButtons,IonIcon,EmptyStateComponent],
  templateUrl:'./alerts.page.html',styleUrls:['./alerts.page.scss']})
 export class AlertsPage{
- readonly alertTitle=alertTitle;
+ readonly alertTitle=alertTitle;readonly notificationTone=notificationTone;readonly notificationLabel=notificationLabel;
  constructor(){addIcons({checkmarkDoneOutline});}
  private api=inject(ApiService);private auth=inject(AuthService);
  readonly cache=inject(ScreenCacheService);

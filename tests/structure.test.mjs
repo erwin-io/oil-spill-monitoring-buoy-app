@@ -101,6 +101,7 @@ test('Global outlined controls, no-shadow auth, and intentional monitoring toolb
     const html = read('src/app/pages/' + name + '.page.html');
     assert.ok(html.includes('class="no-shadow"'), name + ' toolbar should not cast shadow');
     if(name==='dashboard')assert.ok(html.includes('<ion-toolbar><ion-title>BlueGuard Buoy</ion-title>'),'Home uses the new white branded header');
+    else if(name==='alerts')assert.ok(html.includes('<ion-toolbar><ion-title>Notifications</ion-title>'),'Inbox uses the monitoring header');
     else assert.ok(html.includes('<ion-toolbar color="primary">'), name + ' needs primary toolbar');
   }
 });

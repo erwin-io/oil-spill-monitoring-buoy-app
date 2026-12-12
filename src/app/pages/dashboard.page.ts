@@ -1,4 +1,4 @@
-import {oilPresentation,qualityFlag,readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,consumerReadingEntry,type ReadingEntry} from '../core/reading-display';
+import {notificationTone,notificationLabel,oilPresentation,qualityFlag,readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,consumerReadingEntry,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -37,7 +37,7 @@ export class DashboardPage{
  }
  set devices(value:Device[]){this.localDevices=value;}
  alerts:Alert[]=[];
- readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ readonly notificationTone=notificationTone;readonly notificationLabel=notificationLabel;readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  recentError='';recentBusy=false;
  get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId)).sort((a,b)=>compareReadingTime(a.reading,b.reading));}
  trackDevice(_index:number,d:Device){return d.id;}
