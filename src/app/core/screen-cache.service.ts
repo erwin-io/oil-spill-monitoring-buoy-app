@@ -7,7 +7,7 @@ import type {Device} from './models';
 
 // Only these read-only screen snapshots are persisted, never JWTs, passwords,
 // device upload keys, claim codes, or Firebase email action credentials.
-export type ScreenKey='devices'|'alerts'|'invitations'|'transfers'|`alert:${string}`|`alert-access:${string}`;
+export type ScreenKey='recent-readings'|'devices'|'alerts'|'invitations'|'transfers'|`alert:${string}`|`alert-access:${string}`;
 interface Snapshot<T=unknown>{
  key:string;
  uid:string;
@@ -246,7 +246,7 @@ export class ScreenCacheService{
   const fresh=await this.fetch(key,loader,force);
   if(uid===this.identity())onData(fresh,false);
  }
- markStale(keys:ScreenKey[]=['devices','alerts','invitations','transfers']){
+ markStale(keys:ScreenKey[]=['devices','alerts','invitations','transfers','recent-readings']){
   if(!this.identity())return;
   keys.forEach(k=>this.stale.add(k));
   this.emit();

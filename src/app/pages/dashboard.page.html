@@ -1,7 +1,7 @@
-<ion-header class="no-shadow"><ion-toolbar color="primary"><ion-title>Overview</ion-title></ion-toolbar></ion-header>
+<ion-header class="no-shadow"><ion-toolbar color="primary"><ion-title>Home</ion-title></ion-toolbar></ion-header>
 <ion-content><ion-refresher slot="fixed" (ionRefresh)="reload($event)"><ion-refresher-content></ion-refresher-content></ion-refresher><div class="page">
-  <h2 class="top-title">Your buoy monitoring</h2>
-  <p class="hint">Raw-seawater fluorescence classification is advisory, not a laboratory oil concentration.</p>
+  <h2 class="top-title">Monitoring overview</h2>
+  <p class="hint">Stay informed about the waters you monitor.</p>
   <p *ngIf="busy">Loading your buoys...</p>
   <p class="hint" *ngIf="refreshing&&!busy" role="status">Syncing monitoring data…</p>
   <p class="hint" *ngIf="stale&&!refreshing" role="status">New monitoring data available. Pull down to refresh.</p>
@@ -14,9 +14,30 @@
     </ion-button>
   </div>
   <ng-container *ngIf="devices.length">
-    <div class="metric-grid"><div class="metric"><strong>{{devices.length}}</strong><span>My buoys</span></div><div class="metric"><strong>{{online}}</strong><span>Seen in last {{offlineMinutes}} min</span></div><div class="metric"><strong>{{devices.length-online}}</strong><span>Offline / not yet seen</span></div><div class="metric"><strong>{{oil}}</strong><span>Petroleum classifications</span></div><div class="metric"><strong>{{suspicious}}</strong><span>Interference / inconclusive</span></div><div class="metric"><strong>{{alerts.length}}</strong><span>Recent alerts</span></div><div class="metric"><strong>{{maintenance}}</strong><span>Maintenance required</span></div><div class="metric"><strong>{{lowBattery}}</strong><span>Low battery</span></div></div>
-    <p class="hint">Last synced: {{updated?(updated|date:'medium'):'—'}} (saved view; readings may be outdated) · Realtime: {{realtime.connected()?'connected':'REST fallback'}}</p>
-    <h3>Recent measurements</h3><div *ngFor="let d of recentMeasurements" class="card tap" [routerLink]="['/tabs/buoys',d.id]"><div class="row"><strong>{{d.name}}</strong><span class="badge">{{d.latestClassification||'No reading'}}</span></div><p>{{d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):(d.lastSeenAt?('Received '+(d.lastSeenAt|date:'medium')):'Time unavailable')}} · {{d.confidence==null?'Confidence unavailable':(d.confidence|percent:'1.0-1')+' confidence'}} · Raw seawater</p></div><div *ngIf="!recentMeasurements.length" class="empty">No measurements from your buoys yet.</div>
-    <h3>Recent alerts</h3><div *ngFor="let a of alerts.slice(0,4)" class="card tap" [routerLink]="['/tabs/alerts',a.id]"><div class="row"><strong>{{a.type}}</strong><span class="badge">{{a.severity}}</span></div><p>{{a.deviceId}} · {{a.createdAt|date:'medium'}}</p></div><div *ngIf="!alerts.length" class="empty">No alerts for your buoys.</div>
+    <div class="metric-grid">
+      <div class="metric"><strong>{{devices.length}}</strong><span>My buoys</span></div>
+      <div class="metric"><strong>{{online}}</strong><span>Online</span></div>
+      <div class="metric"><strong>{{devices.length-online}}</strong><span>Not online</span></div>
+      <div class="metric"><strong>{{openAlerts}}</strong><span>Open alerts (loaded)</span></div>
+    </div>
+    <p class="hint">Last synced: {{updated?(updated|date:'medium'):'—'}} · Saved readings may be outdated.</p>
+    <h3>My buoys</h3>
+    <a *ngFor="let d of devices.slice(0,5)" class="card reading-card" [routerLink]="['/tabs/buoys',d.id]">
+      <div class="row"><strong>{{d.name}}</strong><span>{{connectivity(d)}}</span></div>
+      <p class="reading-result" [attr.data-tone]="resultTone(readingStatus(d.latestClassification,d.latestMeasurementSchema))">{{readingStatus(d.latestClassification,d.latestMeasurementSchema)}}</p>
+      <p>Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>
+    </a>
+    <ion-button *ngIf="devices.length>5" fill="clear" routerLink="/tabs/buoys">View all buoys</ion-button>
+    <div class="row"><h3>Recent readings</h3><ion-button fill="clear" routerLink="/tabs/readings">View all</ion-button></div>
+    <p class="hint">Latest five {{publicMonitoring?'received':'recorded'}} readings across your buoys.</p>
+    <p *ngIf="recentBusy" role="status">Loading readings…</p>
+    <p *ngIf="recentError" role="alert">Readings could not be loaded. Pull down to refresh.</p>
+    <a *ngFor="let row of recentReadings" class="card reading-card" [routerLink]="['/tabs/buoys',row.deviceId,'history']">
+      <div class="row"><strong>{{row.deviceName}}</strong><span class="reading-result" [attr.data-tone]="resultTone(readingStatus(row.reading.classification,row.reading.schemaVersion))">{{readingStatus(row.reading.classification,row.reading.schemaVersion)}}</span></div>
+      <p *ngIf="row.reading.measuredAt;else receivedOnly">{{row.reading.measuredAt|date:'medium'}}</p>
+      <ng-template #receivedOnly><p>Reading time unavailable · Received {{row.reading.receivedAt|date:'medium'}}</p></ng-template>
+    </a>
+    <div *ngIf="!recentBusy&&!recentError&&!recentReadings.length" class="empty">No readings received yet.</div>
+    <h3>Recent alerts</h3><div *ngFor="let a of alerts.slice(0,4)" class="card tap" [routerLink]="['/tabs/alerts',a.id]"><div class="row"><strong>{{alertTitle(a.type)}}</strong><span class="badge">{{a.severity|titlecase}}</span></div><p>{{a.deviceName||a.deviceId}} · {{a.createdAt|date:'medium'}}</p></div><div *ngIf="!alerts.length" class="empty">No alerts for your buoys.</div>
   </ng-container>
 </div><ion-fab slot="fixed" vertical="bottom" horizontal="end"><ion-fab-button aria-label="Add buoy" (click)="addDeviceModal.open()"><ion-icon name="add-outline"></ion-icon></ion-fab-button></ion-fab></ion-content>

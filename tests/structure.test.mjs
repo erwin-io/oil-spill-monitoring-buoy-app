@@ -143,7 +143,7 @@ test('Only the correct product name appears in user-facing mobile source', () =>
     'src/index.html', 'capacitor.config.ts'];
   for(const path of files) assert.ok(!/BlueWatch/i.test(read(path)), path);
   assert.ok(read('src/app/pages/login.page.html').includes('BlueGuard Buoy'));
-  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>Overview</ion-title>'));
+  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>Home</ion-title>'));
   assert.ok(read('capacitor.config.ts').includes('appName: "BlueGuard Buoy"'));
 });
 

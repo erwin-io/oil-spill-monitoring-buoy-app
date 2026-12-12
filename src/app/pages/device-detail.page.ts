@@ -1,3 +1,4 @@
+import {readingStatus,resultTone,connectivity} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink,ActivatedRoute,Router} from '@angular/router';import {firstValueFrom} from 'rxjs';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonBackButton,IonButtons,IonInput,IonRefresher,IonRefresherContent} from '@ionic/angular/standalone';
@@ -9,6 +10,7 @@ export class DeviceDetailPage{
  private auth=inject(AuthService);private cache=inject(ScreenCacheService);private router=inject(Router);
  private route=inject(ActivatedRoute);private api=inject(ApiService);id=this.route.snapshot.paramMap.get('id')??'';
  device?:Device;latest?:Measurement;health?:Health;busy=true;error='';inviteEmail='';inviteMessage='';inviting=false;transferEmail='';transferConfirmId='';transferring=false;transferMessage='';
+ readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;
  removeConfirm=false;removing=false;
  async removeBuoy(){
   if(this.removing||!this.removeConfirm||!this.device?.publicMonitoring)return;
@@ -34,8 +36,9 @@ export class DeviceDetailPage{
  async ionViewWillEnter(){await this.load()}
  async load(e?:any){this.busy=true;this.error='';this.device=undefined;this.latest=undefined;this.health=undefined;try{
   this.device=await firstValueFrom(this.api.device(this.id));
-  this.latest=await firstValueFrom(this.api.latest(this.id)).catch(()=>undefined);
-  this.health=(await firstValueFrom(this.api.health(this.id)).catch(()=>({items:[]} as {items:Health[]}))).items[0]
+  const [latest,health]=await Promise.all([firstValueFrom(this.api.latest(this.id)).catch(()=>undefined),
+   firstValueFrom(this.api.health(this.id)).catch(()=>({items:[]} as {items:Health[]}))]);
+  this.latest=latest;this.health=health.items[0]
  }catch(x){this.error=uiError(x)}finally{this.busy=false;e?.target?.complete()}}
  async requestTransfer(){
   if(this.transferring||this.device?.access!=='OWNER'||this.transferConfirmId.trim()!==this.id)return;

@@ -51,6 +51,11 @@ export const routes: Routes = [
           import("./pages/device-detail.page").then((m) => m.DeviceDetailPage),
       },
       {
+        path: "readings",
+        loadComponent: () =>
+          import("./pages/history.page").then((m) => m.HistoryPage),
+      },
+      {
         path: "buoys/:id/history",
         loadComponent: () =>
           import("./pages/history.page").then((m) => m.HistoryPage),

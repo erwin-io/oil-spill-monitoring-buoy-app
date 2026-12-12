@@ -1,7 +1,39 @@
 import {uiError} from '../core/ui-error';
-import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton} from '@ionic/angular/standalone';import {ApiService} from '../core/api.service';import {Measurement} from '../core/models';
-@Component({standalone:true,imports:[CommonModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})export class HistoryPage{
- private api=inject(ApiService);id=inject(ActivatedRoute).snapshot.paramMap.get('id')??'';items:Measurement[]=[];cursor:string|null=null;busy=false;error='';
- async ionViewWillEnter(){this.items=[];this.cursor=null;await this.more()}
- async more(){this.busy=true;this.error='';try{const page=await firstValueFrom(this.api.history(this.id,this.cursor??undefined));this.items.push(...page.items);this.cursor=page.nextCursor}catch(e){this.error=uiError(e)}finally{this.busy=false}}
+import {readingStatus,resultTone,localDay,readingTime} from '../core/reading-display';
+import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';
+import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton} from '@ionic/angular/standalone';
+import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {Device,Measurement} from '../core/models';
+@Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
+export class HistoryPage{
+ private api=inject(ApiService);private auth=inject(AuthService);private route=inject(ActivatedRoute);
+ readonly scopedId=this.route.snapshot.paramMap.get('id')??'';id=this.scopedId;
+ devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';
+ private generation=0;
+ readonly readingStatus=readingStatus;readonly resultTone=resultTone;
+ get shown(){return this.items.filter(m=>(!this.day||localDay(readingTime(m))===this.day)&&(this.filter==='ALL'||readingStatus(m.classification,m.schemaVersion)===this.filter));}
+ async ionViewWillEnter(){
+  this.devices=[];this.items=[];this.cursor=null;this.error='';this.day='';this.filter='ALL';this.id=this.scopedId;
+  if(!this.scopedId){
+   const uid=this.auth.profile()?.uid;this.busy=true;
+   try{const page=await firstValueFrom(this.api.devices());if(uid!==this.auth.profile()?.uid)return;this.devices=page.items;this.id=this.devices[0]?.id??'';}
+   catch(e){this.error=uiError(e);return;}finally{this.busy=false;}
+  }
+  await this.reload(false);
+ }
+ async reload(fresh=true){++this.generation;this.items=[];this.cursor=null;this.busy=false;await this.more(fresh);}
+ async choose(id:string){if(!this.devices.some(d=>d.id===id))return;this.id=id;await this.reload();}
+ async more(fresh=false){
+  if(this.busy||!this.id)return;
+  const generation=this.generation,uid=this.auth.profile()?.uid,id=this.id;
+  this.busy=true;this.error='';
+  try{
+   const page=await firstValueFrom(this.api.history(id,this.cursor??undefined,30,fresh));
+   if(generation!==this.generation||uid!==this.auth.profile()?.uid||id!==this.id)return;
+   const seen=new Set(this.items.map(m=>m.measurementId));
+   this.items=[...this.items,...page.items.filter(m=>{if(seen.has(m.measurementId))return false;seen.add(m.measurementId);return true;})];
+   if(page.nextCursor&&page.nextCursor===this.cursor){this.cursor=null;throw Error('Reading history cursor repeated');}
+   this.cursor=page.nextCursor;
+  }catch(e){if(generation===this.generation&&uid===this.auth.profile()?.uid)this.error=uiError(e);}
+  finally{if(generation===this.generation)this.busy=false;}
+ }
 }

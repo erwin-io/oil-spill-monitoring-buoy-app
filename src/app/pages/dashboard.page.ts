@@ -1,3 +1,4 @@
+import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -33,6 +34,10 @@ export class DashboardPage{
  }
  set devices(value:Device[]){this.localDevices=value;}
  alerts:Alert[]=[];
+ readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;
+ recentError='';recentBusy=false;
+ get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId));}
+ get openAlerts(){return this.alerts.filter(a=>a.status==='OPEN').length}
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;
  private loadingPromise?:Promise<void>;
@@ -43,7 +48,7 @@ export class DashboardPage{
  get maintenance(){return this.devices.filter(d=>d.cellStatus==='MAINTENANCE_REQUIRED').length}
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get recentMeasurements(){return this.devices.filter(d=>d.lastMeasurementAt||(d.publicMonitoring&&d.latestMeasurementId&&d.lastSeenAt)).sort((a,b)=>Date.parse(b.lastMeasurementAt??b.lastSeenAt??'')-Date.parse(a.lastMeasurementAt??a.lastSeenAt??'')).slice(0,5)}
- get stale(){return this.cache.isStale('devices')||this.cache.isStale('alerts');}
+ get stale(){return this.cache.isStale('devices')||this.cache.isStale('alerts')||this.cache.isStale('recent-readings');}
  async ionViewWillEnter(){await this.reload();await this.push.start();}
  // Realtime lives for the authenticated session; tab switches do not reconnect.
  ionViewWillLeave():void{}
@@ -73,6 +78,16 @@ export class DashboardPage{
      },force)
     ]);
     this.cache.connectRealtime();
+    if(this.devices.length){
+     this.recentBusy=true;this.recentError='';
+     const fresh=force||this.cache.isStale('recent-readings');
+     const devices=[...this.devices];
+     try{await this.cache.fetch<ReadingEntry[]>('recent-readings',async()=>{
+      const rows=await recentReadings(devices,async id=>(await firstValueFrom(this.api.history(id,undefined,5,fresh))).items,this.publicMonitoring);
+      if(uid!==this.auth.profile()?.uid||devices.map(d=>d.id).sort().join('|')!==this.devices.map(d=>d.id).sort().join('|'))throw Error('Buoy list changed while loading readings');
+      return rows;
+     },fresh);}catch(e){if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);}finally{this.recentBusy=false;}
+    }
    }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}
    finally{this.busy=false;this.refreshing=false;this.loadingPromise=undefined;event?.target?.complete();}
   })();

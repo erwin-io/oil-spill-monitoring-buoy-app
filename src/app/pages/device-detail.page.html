@@ -2,17 +2,27 @@
 <ion-content><ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content></ion-refresher-content></ion-refresher><div class="page">
   <p *ngIf="busy">Loading device...</p><div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button expand="block" fill="outline" (click)="load()">Retry loading</ion-button></div>
   <ng-container *ngIf="device as d"><h2>{{d.name}}</h2><p class="hint">{{d.id}} · {{d.publicMonitoring?'Monitoring':d.access==='OWNER'?'Owned':d.access==='VIEWER'?'Shared with you':'Available during setup'}}</p>
-    <div class="metric-grid"><div class="metric"><strong>{{d.latestClassification||'—'}}</strong><span>Classification</span></div><div class="metric"><strong>{{d.confidence==null?'—':(d.confidence|percent:'1.0-1')}}</strong><span>Model confidence</span></div><div class="metric" *ngIf="!d.publicMonitoring"><strong>{{d.totalFluorescence??'—'}}</strong><span>Total fluorescence, relative</span></div><div class="metric"><strong>{{d.batteryPercent??'—'}}%</strong><span>Battery</span></div><div class="metric"><strong>{{d.signalStrengthDbm??'—'}}</strong><span>GSM dBm</span></div><div class="metric"><strong>{{d.cellStatus??'—'}}</strong><span>Optical cell</span></div></div>
-    <div class="card"><p>Firmware: {{d.firmwareVersion||'—'}} · Model: {{d.modelVersion||'—'}}</p><p *ngIf="!d.publicMonitoring">Cleaning operation (wash pump): {{health?.washPump||'Not reported'}}</p><p *ngIf="!d.publicMonitoring">Valve: {{health?.valve||'Not reported'}} · Sample pump: {{health?.samplePump||'Not reported'}}</p><p>Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'—'}}</p><p>Last measured: {{d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'—'}}</p><div *ngIf="latest as m">
-      <ng-container *ngIf="m.schemaVersion===7; else oldSpectrum">
-       <h3>AS7341 UV-on spectral counts (F1–F8)</h3>
-       <p class="hint">Experimental POC data; not a confirmed oil detection or concentration.</p>
-       <p *ngFor="let ch of m.uvOn|keyvalue">{{ch.key|uppercase}}: {{ch.value}}</p>
-       <p>Quality: {{m.qualityFlags?.join(', ')||'Not reported'}}</p>
-      </ng-container>
-      <ng-template #oldSpectrum><h3>Legacy visible spectral channels (UV ON − OFF)</h3><p *ngFor="let ch of m.spectral|keyvalue">{{ch.key}}: {{ch.value}}</p></ng-template>
-    </div></div>
-    <div class="card nav"><a [routerLink]="['/tabs/buoys',id,'history']">Measurements</a><a [routerLink]="['/tabs/buoys',id,'trends']">Trends</a><a [routerLink]="['/tabs/buoys',id,'health']">Health</a><a *ngIf="!d.publicMonitoring" [routerLink]="['/tabs/buoys',id,'config']">Configuration</a></div>
+    <div class="card status-card">
+      <div class="row"><strong>Connection</strong><span>{{connectivity(d)}}</span></div>
+      <p class="hint">Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>
+      <h3>Latest water reading</h3>
+      <h2 class="reading-result" [attr.data-tone]="resultTone(readingStatus(d.latestClassification,d.latestMeasurementSchema))">{{readingStatus(d.latestClassification,d.latestMeasurementSchema)}}</h2>
+      <p *ngIf="d.latestMeasurementSchema===7">The detection system is still being tested. This reading is not a confirmed oil or clean-water result.</p>
+      <p>Reading time: {{d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'Unavailable'}}</p>
+      <p *ngIf="connectivity(d)!=='Online'">The last reading may be outdated.</p>
+    </div>
+    <div class="card"><h3>Reading logs</h3><p>See previous readings, dates and times.</p><ion-button expand="block" [routerLink]="['/tabs/buoys',id,'history']">View complete reading logs</ion-button></div>
+    <details class="card"><summary>Advanced details</summary>
+      <p>Firmware: {{d.firmwareVersion||'Not reported'}} · Model: {{d.modelVersion||'Not reported'}}</p>
+      <p>Battery: {{d.batteryPercent==null?'Not reported':d.batteryPercent+'%'}} · Signal: {{d.signalStrengthDbm==null?'Not reported':d.signalStrengthDbm+' dBm'}}</p>
+      <p *ngIf="!d.publicMonitoring">Cleaning operation (wash pump): {{health?.washPump||'Not reported'}}</p>
+      <p *ngIf="!d.publicMonitoring">Valve: {{health?.valve||'Not reported'}} · Sample pump: {{health?.samplePump||'Not reported'}}</p>
+      <div *ngIf="latest as m">
+        <ng-container *ngIf="m.schemaVersion===7;else oldSpectrum"><h3>AS7341 UV-on spectral counts (F1–F8)</h3><p>Experimental data, not oil concentration.</p><p *ngFor="let ch of m.uvOn|keyvalue">{{ch.key|uppercase}}: {{ch.value}}</p><p>Quality: {{m.qualityFlags?.join(', ')||'Not reported'}}</p></ng-container>
+        <ng-template #oldSpectrum><p>Model confidence: {{m.confidence==null?'Not reported':(m.confidence|percent:'1.0-1')}}</p><p *ngFor="let ch of m.spectral|keyvalue">{{ch.key}}: {{ch.value}}</p></ng-template>
+      </div>
+      <div class="nav"><a [routerLink]="['/tabs/buoys',id,'trends']">Technical trends</a><a [routerLink]="['/tabs/buoys',id,'health']">Device diagnostics</a><a *ngIf="!d.publicMonitoring" [routerLink]="['/tabs/buoys',id,'config']">Configuration</a></div>
+    </details>
     <div *ngIf="d.publicMonitoring" class="card"><h3>Remove buoy</h3><p class="hint">Stop monitoring this buoy on your account. Other users and all measurements are unaffected.</p><ion-button expand="block" fill="outline" color="danger" *ngIf="!removeConfirm" (click)="removeConfirm=true">Remove from My Buoys</ion-button><ng-container *ngIf="removeConfirm"><ion-button expand="block" color="danger" [disabled]="removing" (click)="removeBuoy()">{{removing?'Removing…':'Confirm removal'}}</ion-button><ion-button expand="block" fill="clear" [disabled]="removing" (click)="removeConfirm=false">Cancel</ion-button></ng-container></div>
     <div *ngIf="!d.publicMonitoring&&d.access==='OWNER'" class="card"><h3>Share this buoy</h3><p class="hint">Invite an existing verified account to view readings and alerts. Viewers cannot change settings or acknowledge incidents.</p><ion-input label="Verified email" label-placement="stacked" type="email" autocomplete="email" [(ngModel)]="inviteEmail"></ion-input><ion-button expand="block" fill="outline" [disabled]="inviting || !inviteEmail" (click)="invite()">{{inviting?'Inviting…':'Invite Viewer'}}</ion-button><p *ngIf="inviteMessage" role="status">{{inviteMessage}}</p></div>
     <div *ngIf="!d.publicMonitoring&&d.access==='OWNER'" class="card">

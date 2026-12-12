@@ -1,1 +1,21 @@
-<ion-header class="no-shadow"><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/buoys"></ion-back-button></ion-buttons><ion-title>Measurement history</ion-title></ion-toolbar></ion-header><ion-content><div class="page"><p class="hint">Only raw seawater is optically measured. Records may arrive late after an LTE outage.</p><div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button fill="outline" expand="block" [disabled]="busy" (click)="more()">Retry loading</ion-button></div><div *ngFor="let m of items" class="card"><div class="row"><strong>{{m.classification}}</strong><span class="badge">{{m.confidence==null?'Confidence unavailable':(m.confidence|percent:'1.0-1')+' confidence'}}</span></div><p>{{m.measuredAt?(m.measuredAt|date:'medium'):'Acquisition time unavailable'}} · Received {{m.receivedAt|date:'short'}}</p><p *ngIf="m.schemaVersion!==7">Total fluorescence: {{m.totalFluorescence}} · Battery: {{m.batteryPercent??'—'}}% · GSM: {{m.signalStrengthDbm??'—'}} dBm</p><p *ngIf="m.schemaVersion===7" class="hint">AS7341 V7 · Experimental UV-on counts, not concentration</p><details><summary>Spectral channels &amp; quality</summary><p *ngFor="let s of (m.schemaVersion===7?m.uvOn:m.spectral)|keyvalue">{{s.key}}: {{s.value}}</p><p>Flags: {{m.qualityFlags?.join(', ')||'None reported'}}</p></details></div><div *ngIf="!busy&&!items.length" class="empty">No measurement history.</div><ion-button expand="block" fill="outline" *ngIf="cursor" [disabled]="busy" (click)="more()">Load more</ion-button><p *ngIf="busy">Loading...</p></div></ion-content>
+<ion-header class="no-shadow"><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button [defaultHref]="scopedId?'/tabs/buoys/'+scopedId:'/tabs/overview'"></ion-back-button></ion-buttons><ion-title>Reading logs</ion-title></ion-toolbar></ion-header>
+<ion-content><div class="page">
+ <p class="hint">Each reading records what the buoy observed at that time. Late uploads may appear after newer readings.</p>
+ <div class="card filters">
+  <label *ngIf="!scopedId">Buoy<select [ngModel]="id" (ngModelChange)="choose($event)"><option *ngFor="let d of devices" [value]="d.id">{{d.name}}</option></select></label>
+  <label>Date<input type="date" [(ngModel)]="day"></label>
+  <label>Result<select [(ngModel)]="filter"><option value="ALL">All results</option><option>No oil detected</option><option>Possible oil detected</option><option>Unable to determine</option></select></label>
+  <ion-button fill="clear" (click)="day='';filter='ALL'">Clear filters</ion-button>
+  <ion-button fill="outline" [disabled]="busy" (click)="reload()">Refresh readings</ion-button>
+  <p class="hint" *ngIf="cursor&&(day||filter!=='ALL')">Filters apply to loaded readings. Load more to search earlier records.</p>
+ </div>
+ <div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button fill="outline" expand="block" [disabled]="busy" (click)="!scopedId&&!id?ionViewWillEnter():more()">Retry loading</ion-button></div>
+ <div *ngFor="let m of shown" class="card"><div class="row"><strong class="reading-result" [attr.data-tone]="resultTone(readingStatus(m.classification,m.schemaVersion))">{{readingStatus(m.classification,m.schemaVersion)}}</strong></div>
+  <p *ngIf="m.measuredAt;else noTime">{{m.measuredAt|date:'medium'}}</p>
+  <ng-template #noTime><p>Reading time unavailable</p></ng-template>
+  <p class="hint">Received {{m.receivedAt|date:'medium'}}</p>
+  <details><summary>Advanced reading details</summary><p *ngIf="m.schemaVersion===7">Experimental reading — not a confirmed detection or concentration.</p><p *ngIf="m.schemaVersion!==7">Model confidence: {{m.confidence==null?'Not reported':(m.confidence|percent:'1.0-1')}} · Total fluorescence: {{m.totalFluorescence??'Not reported'}}</p><p *ngFor="let s of (m.schemaVersion===7?m.uvOn:m.spectral)|keyvalue">{{s.key|uppercase}}: {{s.value}}</p><p>Quality: {{m.qualityFlags?.join(', ')||'Not reported'}}</p></details>
+ </div>
+ <div *ngIf="!busy&&!shown.length&&!error" class="empty">{{cursor?'No matching loaded readings. Load more to continue.':'No matching readings.'}}</div>
+ <ion-button expand="block" fill="outline" *ngIf="cursor" [disabled]="busy" (click)="more()">Load more</ion-button><p *ngIf="busy" role="status">Loading readings…</p>
+</div></ion-content>

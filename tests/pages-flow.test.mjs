@@ -36,7 +36,10 @@ function mount(pageName,{api={},role='VIEWER'}={}){
   'IonSearchbar','IonSelect','IonSelectOption','IonRefresher','IonRefresherContent',
   'IonSpinner','IonInput'
  ].map(x=>[x,class{}]));
+ const display={};
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/app/core/reading-display.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:display});
  const modules={
+  '../core/reading-display':display,
   '@angular/core':{Component:()=>cls=>cls,inject:t=>dependencies.get(t)},
   '@angular/common':{CommonModule:class{}},
   '@angular/forms':{FormsModule:class{}},
@@ -74,7 +77,8 @@ test('dashboard counters read actual fixture classifications, battery and curren
  const alerts=[{id:'test-alert',status:'OPEN',type:'PETROLEUM'}];
  let subscribed=[];
  const {page,realtime}=mount('dashboard',{api:{
-  devices:()=>Promise.resolve({items:records}),alerts:()=>Promise.resolve({items:alerts})
+  devices:()=>Promise.resolve({items:records}),alerts:()=>Promise.resolve({items:alerts}),
+  history:id=>Promise.resolve({items:[{measurementId:'m1',deviceId:id,measuredAt:'2026-12-12T00:00:00Z',classification:'INCONCLUSIVE',schemaVersion:7}],nextCursor:null})
  }});
  realtime.connect=ids=>{subscribed=ids;};
  await page.ionViewWillEnter();
@@ -85,6 +89,7 @@ test('dashboard counters read actual fixture classifications, battery and curren
  assert.equal(page.lowBattery,1);
  assert.equal(page.maintenance,1);
  assert.equal(page.alerts.length,1);
+ assert.equal(page.recentReadings.length,2);
  assert.deepEqual(Array.from(page.recentMeasurements,x=>x.id),['THESIS_TEST_01','THESIS_TEST_02']);
  assert.deepEqual(Array.from(subscribed),['THESIS_TEST_01','THESIS_TEST_02']);
 });
