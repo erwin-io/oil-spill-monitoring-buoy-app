@@ -5,7 +5,7 @@ const page=(name,ext='html')=>readFileSync('src/app/pages/'+name+'.page.'+ext,'u
 test('Home overview ring reports connectivity only, with real counts and direct actions',()=>{
  const html=page('dashboard');
  assert.match(html,/online\/devices\.length\*100/);
- assert.match(html,/Open alerts \(loaded\)/);
+ assert.match(html,/partialAlertCount\?'Open alerts shown':'Open alerts'/);
  assert.match(html,/routerLink="\/tabs\/readings"/);
  assert.match(html,/Experimental oil checks do not confirm a spill or clean water/);
  assert.doesNotMatch(html,/water quality score/i);
