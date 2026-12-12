@@ -60,7 +60,14 @@ export function alertAction(type:string):string{
  if(/OFFLINE/i.test(type))return 'Check the buoy connection or contact its operator. The last reading may be outdated.';
  return 'Review the notification and contact the buoy operator if assistance is needed.';
 }
-export interface ReadingEntry {deviceId:string;deviceName:string;reading:Measurement}
+export interface ReadingEntry {deviceId:string;deviceName:string;reading:Measurement;reason?:string|null}
+export interface ConsumerReadingSummary{id:string;buoyId:string;buoyName:string;result:'NO_OIL_DETECTED'|'POSSIBLE_OIL'|'OIL_CHECK_RETEST'|'OIL_CHECK_UNVERIFIED';reason:string|null;measuredAt:string|null;receivedAt:string|null;oilSignal:Measurement['oilSignal']|null;experimental:boolean}
+export function consumerReadingEntry(row:ConsumerReadingSummary):ReadingEntry{
+ const classification:Measurement['classification']=row.result==='NO_OIL_DETECTED'?'NORMAL':row.result==='POSSIBLE_OIL'?'PETROLEUM':row.result;
+ return {deviceId:row.buoyId,deviceName:row.buoyName,reason:row.reason,reading:{id:row.id,measurementId:row.id,deviceId:row.buoyId,
+  measuredAt:row.measuredAt,receivedAt:row.receivedAt??'',classification,schemaVersion:row.experimental?7:undefined,
+  oilSignal:row.oilSignal??undefined,confidence:null,totalFluorescence:null}};
+}
 export async function recentReadings(devices:Device[],load:(id:string)=>Promise<Measurement[]>,byReceipt:boolean):Promise<ReadingEntry[]>{
  const rows:ReadingEntry[]=[];
  for(let start=0;start<devices.length;start+=4){

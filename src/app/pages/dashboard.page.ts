@@ -37,6 +37,9 @@ export class DashboardPage{
  readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  recentError='';recentBusy=false;
  get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId)).sort((a,b)=>compareReadingTime(a.reading,b.reading));}
+ trackDevice(_index:number,d:Device){return d.id;}
+ trackAlert(_index:number,a:Alert){return a.id;}
+ trackRecent(_index:number,row:ReadingEntry){return row.deviceId+'|'+row.reading.measurementId;}
  get openAlerts(){return this.alerts.filter(a=>a.status==='OPEN').length}
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;
@@ -65,8 +68,20 @@ export class DashboardPage{
   this.error='';
   const task=(async()=>{
    try{
+    // In public monitoring the global V2 recent-feed request starts at the
+    // same time as both list requests. Legacy mode uses the old scoped feed.
+    const publicFeed=this.publicMonitoring;
+    this.recentBusy=!this.cache.hasSnapshot('recent-readings');this.recentError='';
+    let fallback=!publicFeed;
+    const recentWork=publicFeed?this.cache.ensure<ReadingEntry[]>('recent-readings',
+     ()=>firstValueFrom(this.api.recentReadingSummaries(force||this.cache.isStale('recent-readings'))),
+     ()=>{this.recentBusy=false;},force).catch(e=>{
+      const status=(e as {status?:number})?.status;
+      if(status===404||status===422||status===503)fallback=true;
+      else if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);
+     }):this.cache.hydrate<ReadingEntry[]>('recent-readings');
     await Promise.all([
-     this.cache.hydrate<ReadingEntry[]>('recent-readings'),
+     recentWork,
      this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),(data,fromDisk)=>{
       if(uid!==this.auth.profile()?.uid)return;
       if(fromDisk)event?.target?.complete();
@@ -79,7 +94,7 @@ export class DashboardPage{
      },force)
     ]);
     this.cache.connectRealtime();
-    if(this.devices.length){
+    if(fallback&&this.devices.length){
      this.recentBusy=!this.cache.hasSnapshot('recent-readings');this.recentError='';
      const fresh=force||this.cache.isStale('recent-readings');
      const devices=[...this.devices];
@@ -88,7 +103,7 @@ export class DashboardPage{
       if(uid!==this.auth.profile()?.uid||devices.map(d=>d.id).sort().join('|')!==this.devices.map(d=>d.id).sort().join('|'))throw Error('Buoy list changed while loading readings');
       return rows;
      },true);}catch(e){if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);}finally{this.recentBusy=false;}
-    }
+    }else{this.recentBusy=false;}
    }catch(e){if(uid===this.auth.profile()?.uid){if([401,403].includes((e as {status?:number})?.status??0)){this.devices=[];this.alerts=[];}this.error=uiError(e);}}
    finally{this.busy=false;this.refreshing=false;this.loadingPromise=undefined;event?.target?.complete();}
   })();

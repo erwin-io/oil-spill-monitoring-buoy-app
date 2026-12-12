@@ -9,7 +9,7 @@
   <p *ngIf="loading&&loadedOnce" class="hint" role="status">Syncing notifications…</p>
   <p *ngIf="stale&&!loading" class="hint" role="status">New notification data available. Pull down to refresh.</p>
   <div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button expand="block" fill="outline" (click)="load()">Retry loading</ion-button></div>
-  <div *ngFor="let a of items" class="card tap" [routerLink]="['/tabs/alerts',a.id]">
+  <div *ngFor="let a of items; trackBy: trackAlert" class="card tap" [routerLink]="['/tabs/alerts',a.id]">
    <div class="row"><strong>{{alertTitle(a.type)}}</strong><span class="badge">{{a.severity|titlecase}}</span></div>
    <p>{{nameOf(a)}} ({{a.deviceId}}) · {{a.createdAt|date:'medium'}}</p>
    <p class="hint">{{a.unread===true?'Unread · ':''}}{{a.status|titlecase}}</p>

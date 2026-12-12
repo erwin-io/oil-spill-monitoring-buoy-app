@@ -27,6 +27,7 @@ export class AlertsPage{
  loading=true;loadedOnce=false;marking=false;error='';
  deviceNames:Record<string,string>={};
  get stale(){return this.cache.isStale('alerts')||this.cache.isStale('devices');}
+ trackAlert(_index:number,a:Alert){return a.id;}
  nameOf(a:Alert){return a.deviceName||this.deviceNames[a.deviceId]||a.deviceId}
  async ionViewWillEnter(){await this.load();}
  ionViewWillLeave():void{}

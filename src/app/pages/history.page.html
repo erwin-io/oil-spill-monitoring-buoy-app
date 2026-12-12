@@ -11,7 +11,7 @@
   <p class="hint" *ngIf="cursor&&(day||filter!=='ALL')">Filters apply to loaded readings. Load more to search earlier records.</p>
  </div>
  <div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button fill="outline" expand="block" [disabled]="busy" (click)="!scopedId&&!id?ionViewWillEnter():reload()">Retry loading</ion-button></div>
- <div *ngFor="let m of shown" class="card"><div class="row"><strong class="reading-result" [attr.data-tone]="resultTone(readingStatus(m.classification,m.schemaVersion,m.qualityFlags))">{{readingStatus(m.classification,m.schemaVersion,m.qualityFlags)}}</strong></div>
+ <div *ngFor="let m of shown; trackBy: trackReading" class="card"><div class="row"><strong class="reading-result" [attr.data-tone]="resultTone(readingStatus(m.classification,m.schemaVersion,m.qualityFlags))">{{readingStatus(m.classification,m.schemaVersion,m.qualityFlags)}}</strong></div>
   <p *ngIf="m.measuredAt;else noTime">{{m.measuredAt|date:'medium'}}</p>
   <ng-template #noTime><p>Reading time unavailable</p></ng-template>
   <p class="hint">Received {{m.receivedAt|date:'medium'}}</p>

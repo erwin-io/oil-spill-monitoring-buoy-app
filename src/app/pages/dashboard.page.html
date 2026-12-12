@@ -21,7 +21,7 @@
     </div>
     <p class="hint">Last synced: {{updated?(updated|date:'medium'):'—'}} · Saved readings may be outdated.</p>
     <h3>My buoys</h3>
-    <a *ngFor="let d of devices.slice(0,5)" class="card reading-card" [routerLink]="['/tabs/buoys',d.id]">
+    <a *ngFor="let d of devices.slice(0,5); trackBy: trackDevice" class="card reading-card" [routerLink]="['/tabs/buoys',d.id]">
       <div class="row"><strong>{{d.name}}</strong><span>{{connectivity(d)}}</span></div>
       <p class="reading-result" [attr.data-tone]="resultTone(readingStatus(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags))">{{readingStatus(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags)}}</p>
       <p>Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>
@@ -32,14 +32,14 @@
     <p *ngIf="recentBusy" role="status">Loading readings…</p>
     <p *ngIf="recentError" role="alert">Readings could not be loaded. Pull down to refresh.</p>
     <div *ngIf="recentReadings.length" class="recent-reading-list">
-      <a *ngFor="let row of recentReadings" class="recent-reading-row" [routerLink]="['/tabs/buoys',row.deviceId,'history']">
+      <a *ngFor="let row of recentReadings; trackBy: trackRecent" class="recent-reading-row" [routerLink]="['/tabs/buoys',row.deviceId,'history']">
         <div class="reading-meta"><strong>{{row.deviceName}}</strong><time *ngIf="row.reading.measuredAt;else receivedOnly">{{row.reading.measuredAt|date:'MMM d, y · h:mm:ss a'}}</time><ng-template #receivedOnly><time>Reading time unavailable · Received {{row.reading.receivedAt|date:'medium'}}</time></ng-template></div>
         <div class="reading-result" [attr.data-tone]="resultTone(readingStatus(row.reading.classification,row.reading.schemaVersion,row.reading.qualityFlags))">{{readingStatus(row.reading.classification,row.reading.schemaVersion,row.reading.qualityFlags)}}</div>
-        <small *ngIf="retestReason(row.reading.qualityFlags) as reason">{{reason}}</small>
+        <small *ngIf="(row.reason||retestReason(row.reading.qualityFlags)) as reason">{{reason}}</small>
         <small *ngIf="oilSignalLabel(row.reading.oilSignal) as signal">Experimental: {{signal}}</small>
       </a>
     </div>
     <div *ngIf="!recentBusy&&!recentError&&!recentReadings.length" class="empty">No readings received yet.</div>
-    <h3>Recent alerts</h3><div *ngFor="let a of alerts.slice(0,4)" class="card tap" [routerLink]="['/tabs/alerts',a.id]"><div class="row"><strong>{{alertTitle(a.type)}}</strong><span class="badge">{{a.severity|titlecase}}</span></div><p>{{a.deviceName||a.deviceId}} · {{a.createdAt|date:'medium'}}</p></div><div *ngIf="!alerts.length" class="empty">No alerts for your buoys.</div>
+    <h3>Recent alerts</h3><div *ngFor="let a of alerts.slice(0,4); trackBy: trackAlert" class="card tap" [routerLink]="['/tabs/alerts',a.id]"><div class="row"><strong>{{alertTitle(a.type)}}</strong><span class="badge">{{a.severity|titlecase}}</span></div><p>{{a.deviceName||a.deviceId}} · {{a.createdAt|date:'medium'}}</p></div><div *ngIf="!alerts.length" class="empty">No alerts for your buoys.</div>
   </ng-container>
 </div><ion-fab slot="fixed" vertical="bottom" horizontal="end"><ion-fab-button aria-label="Add buoy" (click)="addDeviceModal.open()"><ion-icon name="add-outline"></ion-icon></ion-fab-button></ion-fab></ion-content>

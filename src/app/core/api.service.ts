@@ -1,5 +1,6 @@
-import {inject,Injectable} from '@angular/core';import {HttpClient} from '@angular/common/http';import {Observable,from,firstValueFrom} from 'rxjs';
+import {inject,Injectable} from '@angular/core';import {HttpClient} from '@angular/common/http';import {Observable,from,firstValueFrom,map} from 'rxjs';
 import {environment} from '../../environments/environment';import {Device,Alert,Health,Measurement,Config,Page,Profile} from './models';
+import {consumerReadingEntry,type ConsumerReadingSummary,type ReadingEntry} from './reading-display';
 export type PairState='WAITING_FOR_PAIR'|'PENDING'|'CONFIRMED'|'EXPIRED'|'CONFLICT'|'CANCELLED'|'ALREADY_OWNED';
 export interface PairIntent {deviceId:string;intentId:string;state:PairState;expiresAt:string}
 @Injectable({providedIn:'root'})export class ApiService{
@@ -7,6 +8,13 @@ export interface PairIntent {deviceId:string;intentId:string;state:PairState;exp
  // Cache remains server-side; use this only for a Pusher event or manual refresh.
  private freshHeaders(fresh:boolean):Record<string,string>|undefined{
   return fresh?{'X-BlueGuard-Cache-Refresh':'true'}:undefined;
+ }
+ // The V2 global feed replaces one history request per buoy on public Home.
+ recentReadingSummaries(fresh=false):Observable<ReadingEntry[]>{
+  const v2=this.url.replace(/\/api\/v1\/?$/,'/api/v2');
+  return this.http.get<Page<ConsumerReadingSummary>>(`${v2}/readings`,{
+   params:{order:'measuredAt',limit:'5'},headers:this.freshHeaders(fresh)
+  }).pipe(map(page=>page.items.map(consumerReadingEntry)));
  }
  me():Observable<Profile>{return this.http.get<Profile>(`${this.url}/auth/me`)}
  devicesPage(cursor?:string,fresh=false):Observable<{items:Device[];nextCursor:string|null}>{

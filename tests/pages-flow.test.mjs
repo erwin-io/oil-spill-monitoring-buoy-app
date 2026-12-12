@@ -4,13 +4,13 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-function mount(pageName,{api={},role='VIEWER'}={}){
+function mount(pageName,{api={},role='VIEWER',publicMonitoring=false}={}){
  class ApiService{} class RealtimeService{} class PushService{} class AuthService{} class ActivatedRoute{} class AddDeviceModalService{} class EmptyStateComponent{} class ScreenCacheService{}
  const realtime={connect:()=>{},disconnect:()=>{},connected:()=>false};
  const push={start:async()=>{}};
  const cached=new Map(),loaded=new Set();
  const cache={
-  peek:key=>cached.get(key),hasSnapshot:key=>cached.has(key),hydrate:async key=>cached.get(key),forgetDevice:async()=>{},
+  version:()=>0,peek:key=>cached.get(key),hasSnapshot:key=>cached.has(key),hydrate:async key=>cached.get(key),forgetDevice:async()=>{},
   needsNetwork:key=>!loaded.has(key),isStale:()=>false,
   lastUpdated:()=>Date.now(),markStale:()=>{},
   connectRealtime:()=>{realtime.connect((cached.get('devices')?.items??[]).map(x=>x.id),()=>{})},
@@ -25,7 +25,7 @@ function mount(pageName,{api={},role='VIEWER'}={}){
   update:async(key,data)=>{cached.set(key,data);loaded.add(key)},
   clearOnLogout:async()=>{cached.clear();loaded.clear()}
  };
- const auth={profile:()=>({uid:'test-user',role}),bootstrap:async()=>({uid:'test-user',role})};
+ const auth={profile:()=>({uid:'test-user',role,publicMonitoring}),bootstrap:async()=>({uid:'test-user',role})};
  const route={snapshot:{paramMap:{get:()=> 'THESIS_TEST_01'}}};
  const dependencies=new Map([[ApiService,api],[RealtimeService,realtime],[PushService,push],
   [AuthService,auth],[ActivatedRoute,route],[AddDeviceModalService,{open:()=>{},close:()=>{}}],[ScreenCacheService,cache]]);
@@ -247,4 +247,18 @@ test('P2-03 owner transfer UI refuses requests without exact buoy ID confirmatio
  await page.requestTransfer();
  assert.equal(requests,1);
  assert.match(page.transferMessage,/pending recipient acceptance/);
+});
+
+test('public Home starts global recent feed in parallel and never fans out per buoy',async()=>{
+ let calls=[],release;
+ const pending=new Promise(r=>{release=r});
+ const {page}=mount('dashboard',{publicMonitoring:true,api:{
+  devices:()=>{calls.push('devices');return pending.then(()=>({items:[{id:'B1',name:'One'}]}));},
+  alerts:()=>{calls.push('alerts');return pending.then(()=>({items:[]}));},
+  recentReadingSummaries:()=>{calls.push('recent');return pending.then(()=>[{deviceId:'B1',deviceName:'One',reading:{measurementId:'r1'}}]);},
+  history:()=>{throw Error('Home must not fan out histories');}
+ }});
+ const work=page.reload();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(calls.sort(),['alerts','devices','recent']);
+ release();await work;assert.equal(page.recentReadings.length,1);
 });

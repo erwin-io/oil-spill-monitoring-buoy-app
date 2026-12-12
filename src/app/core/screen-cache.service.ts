@@ -150,11 +150,13 @@ export class ScreenCacheService{
  private reconcileMembership(uid:string,value:unknown){
   const items=(value as {items?:{id:string}[]})?.items;
   if(!Array.isArray(items))return;
-  const next=new Set(items.map(d=>d.id));this.membership=next;
+  const next=new Set(items.map(d=>d.id));
+  const changed=!this.membership||this.membership.size!==next.size||[...next].some(id=>!this.membership!.has(id));
+  this.membership=next;
   for(const key of new Set([...this.entries.keys(),...this.pending.keys(),...this.hydratePending.keys()])){
    const id=this.deviceOf(key);if(id&&!next.has(id))this.forget(key);
   }
-  void this.deleteStored(uid,key=>{const id=this.deviceOf(key as ScreenKey);return Boolean(id&&!next.has(id));});
+  if(changed)void this.deleteStored(uid,key=>{const id=this.deviceOf(key as ScreenKey);return Boolean(id&&this.currentUid===uid&&this.membership&&!this.membership.has(id));});
  }
  private async read<T>(uid:string,key:ScreenKey):Promise<Snapshot<T>|undefined>{
   try{
@@ -215,11 +217,11 @@ export class ScreenCacheService{
   const uid=this.readableUid();
   if(!uid||!this.scopeAllowed(key))return;
   const entry=this.entries.get(key);
-  return entry?.uid===uid?entry.data as T:undefined;
+  return entry?.uid===uid&&Date.now()-entry.storedAt<=MAX_AGE_MS?entry.data as T:undefined;
  }
  hasSnapshot(key:ScreenKey):boolean{
   const uid=this.readableUid();
-  return Boolean(uid&&this.scopeAllowed(key)&&this.entries.get(key)?.uid===uid);
+  return this.peek(key)!==undefined;
  }
  isStale(key:ScreenKey):boolean{
   // Reading a signal is safe inside a template; writing one is not.
@@ -271,8 +273,10 @@ export class ScreenCacheService{
    let value:T;
    try{value=await loader();}catch(error){
     if(this.valid(uid,generation,key,version)&&this.denied(error)){
+     const status=(error as {status?:number})?.status;
      const id=this.deviceOf(key);
-     if(id){await this.forgetDevice(id);}
+     if(status===401||(status===403&&key==='devices')){await this.clearOnLogout();}
+     else if(id){await this.forgetDevice(id);}
      else{this.forget(key);await this.deleteStored(uid,k=>k===key);}
     }
     throw error;
@@ -311,7 +315,8 @@ export class ScreenCacheService{
   const network=this.fetch(key,loader,true).then(fresh=>{
    if(this.valid(uid,generation,key,version)){deliveredFresh=true;onData(fresh,false);}
   });
-  await Promise.all([disk,network]);
+  const results=await Promise.allSettled([disk,network]);
+  for(const result of results)if(result.status==='rejected')throw result.reason;
  }
  markStale(keys:ScreenKey[]=['devices','alerts','invitations','transfers','recent-readings']){
   if(!this.identity())return;
@@ -349,6 +354,8 @@ export class ScreenCacheService{
  }
  async update<T>(key:ScreenKey,data:T):Promise<void>{
   const uid=this.identity();if(!uid)return;
+  // A mutation-authoritative update must not be overwritten by an older GET.
+  this.forget(key);
   const row:Snapshot<T>={key:this.storageKey(uid,key),uid,
    schema:SCHEMA,storedAt:Date.now(),data};
   this.entries.set(key,row);this.loaded.add(key);this.emit();

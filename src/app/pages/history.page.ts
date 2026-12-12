@@ -10,6 +10,7 @@ export class HistoryPage{
  devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;
  private generation=0;private renderedUid:string|null=null;private renderedId='';
  readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ trackReading(_index:number,m:Measurement){return m.measurementId;}
  get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||readingStatus(m.classification,m.schemaVersion,m.qualityFlags)===this.filter)).sort(compareReadingTime);}
  async ionViewWillEnter(){
   const uid=this.auth.profile()?.uid??null;
@@ -35,6 +36,7 @@ export class HistoryPage{
   const generation=++this.generation,uid=this.auth.profile()?.uid,id=this.id;
   if(this.renderedId!==id){this.items=[];this.cursor=null;this.updated=0;this.renderedId=id;}
   const key=`history:${id}:first` as const;
+  if(!this.cache.hasSnapshot(key)){this.items=[];this.cursor=null;this.updated=0;}
   this.busy=true;this.error='';
   try{
    await this.cache.ensure<Page<Measurement>>(key,()=>firstValueFrom(this.api.history(id,undefined,30,fresh,'measuredAt')),page=>{

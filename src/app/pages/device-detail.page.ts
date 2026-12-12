@@ -48,6 +48,7 @@ export class DeviceDetailPage{
   const generation=++this.generation,key=`device-detail:${id}` as const,force=Boolean(e)||this.cachedDisplay;
   const current=()=>generation===this.generation&&uid===this.auth.profile()?.uid&&id===this.id;
   const summary=this.cache.peek<{items:Device[]}>('devices')?.items.find(d=>d.id===id);
+  if(this.device&&!this.cache.hasSnapshot(key)&&!summary){this.device=undefined;this.latest=undefined;this.health=undefined;this.updated=0;}
   if(!this.device&&summary){this.device=summary;this.cachedDisplay=true;}
   this.busy=!this.device;this.error='';
   let completed=false;const complete=()=>{if(!completed){completed=true;e?.target?.complete();}};

@@ -24,7 +24,11 @@ test('screens keep previous snapshots visible while refreshing and never issue s
  assert.match(alerts,/Promise\.all\(\[/);
  assert.match(alerts,/if\(this\.renderedUid!==uid\)/,'Clear only when user identity changes');
  assert.match(detail,/this\.cache\.ensure<Alert>/);
- for(const name of ['dashboard','devices','alerts']){
+ assert.doesNotMatch(read('pages/dashboard.page.html'),/Syncing monitoring data/,'Home refresh must remain silent');
+ assert.match(overview,/this\.cache\.hydrate<ReadingEntry\[]>\('recent-readings'\)/);
+ assert.match(overview,/recentReadingSummaries/);
+ assert.match(read('pages/history.page.html'),/trackBy: trackReading/);
+ for(const name of ['devices','alerts']){
   const html=read('pages/'+name+'.page.html');
   assert.match(html,/Syncing/);
  }

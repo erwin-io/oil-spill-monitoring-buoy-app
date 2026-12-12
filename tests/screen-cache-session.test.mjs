@@ -196,3 +196,12 @@ test('removed buoy and previous session cannot restore pending snapshots',async(
  await h2.cache.clearOnLogout();g.resolve({name:'old'});
  await assert.rejects(old);assert.equal(h2.cache.peek('device-detail:b1'),undefined);
 });
+
+test('a mutation-authoritative update cannot be overwritten by a pending list request',async()=>{
+ const h=harness(),gate=deferred();
+ await h.cache.fetch('devices',async()=>({items:[{id:'b1'}]}));
+ const old=h.cache.fetch('devices',()=>gate.promise,true);
+ await h.cache.update('devices',{items:[]});
+ gate.resolve({items:[{id:'b1'}]});
+ await assert.rejects(old);assert.equal(h.cache.peek('devices').items.length,0);
+});

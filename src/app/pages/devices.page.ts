@@ -39,6 +39,7 @@ export class DevicesPage{
  term='';filter='ALL';loading=true;loadedOnce=false;error='';accepting='';
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get stale(){return this.cache.isStale('devices')||(!this.publicMonitoring&&(this.cache.isStale('invitations')||this.cache.isStale('transfers')));}
+ trackDevice(_index:number,d:Device){return d.id;}
  onSearch(value: string | null | undefined){this.term=value??''}
  onlineLabel(d:Device):string{
   if(d.status==='DISABLED')return 'Disabled';
