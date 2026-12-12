@@ -5,6 +5,7 @@ import { appLinkDestination,clearAppLink,peekAppLink,parseNativeEmailAction } fr
 import { IonApp, IonRouterOutlet } from "@ionic/angular/standalone";
 import { RealtimeService } from "./core/realtime.service";
 import { PushService } from "./core/push.service";
+import { AuthStatusBarService } from "./core/auth-status-bar.service";
 @Component({
   selector: "app-root",
   standalone: true,
@@ -16,7 +17,9 @@ export class AppComponent {
   private push = inject(PushService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly statusBar=inject(AuthStatusBarService);
   constructor(){
+    this.statusBar.start();
     if(typeof window==='undefined')return;
     window.addEventListener('blueguard:app-link',()=>{void this.openPendingLink()});
     // Read the native cold-start link stored before Angular was initialized.
