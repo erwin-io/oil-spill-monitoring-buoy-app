@@ -1,4 +1,4 @@
-import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,consumerReadingEntry,type ReadingEntry} from '../core/reading-display';
+import {oilPresentation,qualityFlag,readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,consumerReadingEntry,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -27,6 +27,9 @@ export class DashboardPage{
  readonly realtime=inject(RealtimeService);
  private push=inject(PushService);
  constructor(){addIcons({addOutline,arrowForwardOutline});}
+ avatarFailed=false;
+ get avatarUrl(){return this.auth.profile()?.avatarUrl??null;}
+ get avatarInitials(){return (this.auth.profile()?.displayName||this.auth.profile()?.email||'BlueGuard').trim().split(/\s+/).slice(0,2).map(s=>s.charAt(0)).join('').toUpperCase()||'B';}
  private localDevices:Device[]=[];
  get devices():Device[]{
   if(this.publicMonitoring){this.cache.version();return this.cache.peek<{items:Device[]}>('devices')?.items??this.localDevices;}
@@ -34,7 +37,7 @@ export class DashboardPage{
  }
  set devices(value:Device[]){this.localDevices=value;}
  alerts:Alert[]=[];
- readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  recentError='';recentBusy=false;
  get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId)).sort((a,b)=>compareReadingTime(a.reading,b.reading));}
  trackDevice(_index:number,d:Device){return d.id;}
@@ -52,7 +55,7 @@ export class DashboardPage{
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get recentMeasurements(){return this.devices.filter(d=>d.lastMeasurementAt||(d.publicMonitoring&&d.latestMeasurementId&&d.lastSeenAt)).sort((a,b)=>Date.parse(b.lastMeasurementAt??b.lastSeenAt??'')-Date.parse(a.lastMeasurementAt??a.lastSeenAt??'')).slice(0,5)}
  get stale(){return this.cache.isStale('devices')||this.cache.isStale('alerts')||this.cache.isStale('recent-readings');}
- async ionViewWillEnter(){await this.reload();await this.push.start();}
+ async ionViewWillEnter(){this.avatarFailed=false;await this.reload();await this.push.start();}
  // Realtime lives for the authenticated session; tab switches do not reconnect.
  ionViewWillLeave():void{}
  async reload(event?:any){

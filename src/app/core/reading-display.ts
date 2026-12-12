@@ -80,3 +80,42 @@ export async function recentReadings(devices:Device[],load:(id:string)=>Promise<
  return rows.sort((a,b)=>byReceipt?sortTime(b.reading)-sortTime(a.reading):compareReadingTime(a.reading,b.reading))
   .filter(row=>{const id=row.deviceId+'|'+row.reading.measurementId;if(seen.has(id))return false;seen.add(id);return true;}).slice(0,5);
 }
+
+/** Presentation is separate from the canonical API/firmware contract. A rejected
+ * or experimental result must not become a confirmed oil or clean-water claim. */
+export function oilPresentation(value?:string|null,schema?:number,flags?:string[],signal?:string|null){
+ const status=readingStatus(value,schema,flags);
+ if(!value)return {label:'Awaiting oil check',tone:'unclear',quality:'No reading yet'};
+ if(schema===7||status==='Oil check: retest needed'||status==='Oil check: not verified'){
+  const rejected=status==='Oil check: retest needed';
+  const explicitSignal=oilSignalLabel(signal);
+  return {label:explicitSignal??'Oil status unknown',tone:signal==='OIL_LIKE_SIGNAL'?'oil':'unclear',
+   quality:rejected?'Low reliability':schema===7?'Not validated':'Unverified'};
+ }
+ return {label:status,tone:resultTone(status),quality:''};
+}
+const FLAG_INFO:Record<string,{label:string;tone:string;meaning:string}>={
+ FILL_NOT_VERIFIED:{label:'Sample fill unverified',tone:'warning',meaning:'The sensor has not verified that the sampling chamber was filled.'},
+ UV_STATE_NOT_VERIFIED:{label:'UV light unverified',tone:'warning',meaning:'The UV light state was not independently verified.'},
+ MODEL_NOT_VALIDATED:{label:'Model not validated',tone:'info',meaning:'The oil detection model has not passed independent validation.'},
+ SPECTRUM_OUTSIDE_TRAINING_RANGE:{label:'Outside tested range',tone:'danger',meaning:'The optical signal is outside the range represented in the training data.'},
+ LOW_MODEL_CONFIDENCE:{label:'Low model confidence',tone:'warning',meaning:'The model confidence is below its acceptance threshold.'},
+ MODEL_INPUT_INVALID:{label:'Invalid model input',tone:'danger',meaning:'The model could not use the input readings.'},
+ SENSOR_ERROR:{label:'Sensor error',tone:'danger',meaning:'An error occurred while collecting sensor data.'},
+ SATURATED:{label:'Sensor saturated',tone:'danger',meaning:'The sensor reached its measurement limit.'}
+};
+export function qualityFlag(flag:string){
+ const known=FLAG_INFO[flag];
+ return known??{label:flag.toLowerCase().replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),tone:'neutral',meaning:'Additional device quality flag; interpretation not specified.'};
+}
+export function notificationTone(severity?:string){
+ switch(severity?.toUpperCase()){
+  case 'CRITICAL':case 'HIGH':return 'danger';
+  case 'MEDIUM':case 'WARNING':return 'warning';
+  case 'LOW':case 'INFO':return 'info';
+  default:return 'neutral';
+ }
+}
+export function notificationLabel(value?:string){
+ return value?value.toLowerCase().replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()):'Not reported';
+}

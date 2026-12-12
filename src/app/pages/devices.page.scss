@@ -15,3 +15,5 @@ ion-toolbar.search ion-searchbar {
 
 .blueguard-empty-layout{min-height:calc(100dvh - 295px);display:flex;align-items:center;justify-content:center;padding:18px 4px 80px;box-sizing:border-box}
 @media(max-height:600px){.blueguard-empty-layout{min-height:250px}}
+
+.result-pill[data-tone="unclear"]{background:#fff1d5;color:#85500d}.result-pill[data-tone="oil"]{background:#ffeadf;color:#923b16}.result-pill[data-tone="normal"]{background:#e5f6ec;color:#146342}

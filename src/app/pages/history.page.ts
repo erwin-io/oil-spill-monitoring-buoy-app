@@ -1,17 +1,17 @@
 import {uiError} from '../core/ui-error';
-import {readingStatus,resultTone,localDay,compareReadingTime,oilSignalLabel,retestReason} from '../core/reading-display';
+import {oilPresentation,qualityFlag,readingStatus,resultTone,localDay,compareReadingTime,oilSignalLabel,retestReason} from '../core/reading-display';
 import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';
-import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton} from '@ionic/angular/standalone';
+import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption} from '@ionic/angular/standalone';
 import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {ScreenCacheService} from '../core/screen-cache.service';import {Device,Measurement,Page} from '../core/models';
-@Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
+@Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
 export class HistoryPage{
  private api=inject(ApiService);private auth=inject(AuthService);private route=inject(ActivatedRoute);private cache=inject(ScreenCacheService);
  readonly scopedId=this.route.snapshot.paramMap.get('id')??'';id=this.scopedId;
- devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;
+ devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;dateOpen=false;
  private generation=0;private renderedUid:string|null=null;private renderedId='';
- readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  trackReading(_index:number,m:Measurement){return m.measurementId;}
- get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||readingStatus(m.classification,m.schemaVersion,m.qualityFlags)===this.filter)).sort(compareReadingTime);}
+ get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||oilPresentation(m.classification,m.schemaVersion,m.qualityFlags,m.oilSignal).label===this.filter)).sort(compareReadingTime);}
  async ionViewWillEnter(){
   const uid=this.auth.profile()?.uid??null;
   if(this.renderedUid!==uid){
@@ -31,6 +31,8 @@ export class HistoryPage{
    await initial;
   }catch(error){if(uid===this.auth.profile()?.uid){this.error=uiError(error);if([401,403].includes((error as {status?:number})?.status??0)){this.devices=[];this.items=[];this.cursor=null;this.updated=0;}}}
  }
+ setDay(value:string|string[]|null|undefined){if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))this.day=value.slice(0,10);this.dateOpen=false;}
+ async refresh(event:{target:EventTarget|null}){try{if(this.id)await this.reload(true);else await this.ionViewWillEnter();}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
  async reload(fresh=true){
   if(!this.id){this.items=[];this.cursor=null;return;}
   const generation=++this.generation,uid=this.auth.profile()?.uid,id=this.id;

@@ -36,3 +36,17 @@ test('late uploads do not outrank newer actual readings; missing times last',asy
  const rows=await exports.recentReadings([{id:'123456',name:'Buoy'}],async()=>records,false);
  assert.deepEqual(Array.from(rows,x=>x.reading.measurementId),['new','old','unknown']);
 });
+
+test('consumer status separates experimental oil signal and quality from official result',()=>{
+ const present=exports.oilPresentation;
+ assert.equal(present('OIL_CHECK_RETEST',7,['MODEL_NOT_VALIDATED']).label,'Oil status unknown');
+ assert.equal(present('NORMAL',7,[]).label,'Oil status unknown');
+ assert.equal(present('OIL_CHECK_RETEST',7,[],'NO_OIL_LIKE_SIGNAL').tone,'unclear');
+ assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').label,'Oil-like signal');
+ assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').quality,'Low reliability');
+ assert.equal(present('NORMAL',6,[]).label,'No oil detected');
+ assert.equal(exports.qualityFlag('MODEL_NOT_VALIDATED').tone,'info');
+ assert.equal(exports.qualityFlag('SPECTRUM_OUTSIDE_TRAINING_RANGE').tone,'danger');
+ assert.equal(exports.qualityFlag('FILL_NOT_VERIFIED').label,'Sample fill unverified');
+ assert.equal(exports.qualityFlag('NEW_FLAG').tone,'neutral');
+});

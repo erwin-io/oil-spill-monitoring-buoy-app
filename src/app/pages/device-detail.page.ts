@@ -1,4 +1,4 @@
-import {readingStatus,resultTone,connectivity,oilSignalLabel,retestReason} from '../core/reading-display';
+import {oilPresentation,qualityFlag,readingStatus,resultTone,connectivity,oilSignalLabel,retestReason} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink,ActivatedRoute,Router} from '@angular/router';import {firstValueFrom} from 'rxjs';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonBackButton,IonButtons,IonInput,IonRefresher,IonRefresherContent} from '@ionic/angular/standalone';
@@ -11,7 +11,7 @@ export class DeviceDetailPage{
  private auth=inject(AuthService);private cache=inject(ScreenCacheService);private router=inject(Router);
  private route=inject(ActivatedRoute);private api=inject(ApiService);id=this.route.snapshot.paramMap.get('id')??'';
  device?:Device;latest?:Measurement;health?:Health;busy=true;error='';inviteEmail='';inviteMessage='';inviting=false;transferEmail='';transferConfirmId='';transferring=false;transferMessage='';
- readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  removeConfirm=false;removing=false;
  private renderedUid:string|null=null;private generation=0;
  private loadingPromise?:Promise<void>;
