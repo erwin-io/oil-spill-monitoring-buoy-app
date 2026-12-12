@@ -1,7 +1,7 @@
 <ion-header class="no-shadow"><ion-toolbar><ion-title>BlueGuard Buoy</ion-title><a slot="end" routerLink="/tabs/profile" class="profile-shortcut" aria-label="Open account"><img *ngIf="avatarUrl&&!avatarFailed;else avatarFallback" [src]="avatarUrl" alt="" (error)="avatarFailed=true"><ng-template #avatarFallback><span>{{avatarInitials}}</span></ng-template></a></ion-toolbar></ion-header>
 <ion-content><ion-refresher slot="fixed" (ionRefresh)="reload($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
 <div class="monitor-page home-page">
- <div class="welcome"><div><p class="eyebrow">MARINE MONITORING</p><h1>Monitoring overview</h1><p class="muted">Your buoy network at a glance.</p></div><a class="icon-tile" routerLink="/tabs/alerts" aria-label="View alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></a></div>
+ <div class="welcome"><div><p class="eyebrow">MARINE MONITORING</p><h1>Monitoring overview</h1><p class="muted">See how your buoys are doing.</p></div><a class="icon-tile" routerLink="/tabs/alerts" aria-label="View alerts"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></a></div>
  <ng-container *ngIf="busy&&!devices.length"><div class="skeleton hero-placeholder" role="status" aria-label="Loading monitoring overview"></div><div class="skeleton"></div></ng-container>
  <div *ngIf="error" role="alert" class="panel"><p class="error">{{error}}</p><ion-button fill="outline" (click)="reload()">Retry</ion-button></div>
  <div *ngIf="!busy&&!error&&!devices.length" class="blueguard-empty-layout" role="status">
@@ -10,17 +10,19 @@
  </div>
  <ng-container *ngIf="devices.length">
   <section class="network-hero" aria-label="Buoy connectivity overview">
-   <div class="hero-head"><span>Network overview</span><span class="hero-badge">Last known</span></div>
+   <div class="hero-head"><span>Network overview</span><span class="hero-badge">{{savedBuoyData?'Saved data':'Last reported'}}</span></div>
    <div class="hero-body">
     <div class="connection-ring" [style.--coverage]="(online/devices.length*100)+'%'" aria-hidden="true"><div class="ring-center"><strong>{{online}}<small>/{{devices.length}}</small></strong><span>Online</span></div></div>
     <div class="hero-metrics">
      <div class="hero-metric"><span class="hero-dot online-dot" aria-hidden="true"></span><strong>{{online}}</strong><span class="metric-label">Online</span></div>
-     <div class="hero-metric"><span class="hero-dot" aria-hidden="true"></span><strong>{{devices.length-online}}</strong><span class="metric-label">Not online</span></div>
-     <a class="hero-metric" routerLink="/tabs/alerts"><span class="hero-dot alert-dot" aria-hidden="true"></span><strong>{{openAlerts}}</strong><span class="metric-label">Open alerts (loaded)</span></a>
+     <div class="hero-metric"><span class="hero-dot" aria-hidden="true"></span><strong>{{offline}}</strong><span class="metric-label">Offline</span></div>
+     <a class="hero-metric" routerLink="/tabs/alerts"><span class="hero-dot alert-dot" aria-hidden="true"></span><strong>{{openAlerts}}</strong><span class="metric-label">{{partialAlertCount?'Open alerts shown':'Open alerts'}}</span></a>
     </div>
    </div>
-   <div class="hero-foot"> <span *ngIf="updated;else notSynced">Synced {{updated|date:'MMM d, h:mm a'}}</span><ng-template #notSynced><span>Not yet synced</span></ng-template><span *ngIf="stale">Update available</span></div>
+   <p class="other-connections" *ngIf="otherConnections">{{otherConnections}} not yet connected or disabled</p>
+   <div class="hero-foot"><span>Last buoy contact</span><strong>{{lastBuoyContact?(lastBuoyContact|date:'MMM d, h:mm a'):'No contact yet'}}</strong></div>
   </section>
+  <p class="muted app-refresh-note" *ngIf="appDataUpdated">App data updated {{appDataUpdated|date:'MMM d, h:mm a'}}<ng-container *ngIf="savedBuoyData"> · Pull down to refresh</ng-container></p>
   <section class="action-grid" aria-label="Quick actions">
    <a routerLink="/tabs/buoys"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 16a4 4 0 0 0 4 4"/></svg></span><strong>My buoys</strong><small>{{devices.length}} monitored</small></a>
    <a routerLink="/tabs/readings"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><strong>Reading logs</strong><small>View history</small></a>
@@ -32,7 +34,7 @@
     <a *ngFor="let d of devices.slice(0,5); trackBy: trackDevice" class="buoy-row" [routerLink]="['/tabs/buoys',d.id]">
      <span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 16a4 4 0 0 0 4 4"/></svg></span><div class="row-main"><div class="buoy-top"><strong>{{d.name}}</strong><span class="status-label" [attr.data-online]="connectivity(d)==='Online'">{{connectivity(d)}}</span></div>
      <ng-container *ngIf="oilPresentation(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags) as result"><span class="result-pill" [attr.data-tone]="result.tone">{{result.label}}</span><p class="reading-reliability" *ngIf="result.quality">{{result.quality}}</p></ng-container>
-     <p class="muted">{{d.lastSeenAt?('Last contact '+(d.lastSeenAt|date:'MMM d, h:mm a')):'Not yet received'}}</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+     <p class="muted">{{d.lastSeenAt?('Last contact '+(d.lastSeenAt|date:'MMM d, h:mm a')):'No contact yet'}}</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
     </a>
    </div>
   </section>
@@ -42,7 +44,7 @@
    <p *ngIf="recentError" class="muted" role="alert">Unable to refresh readings. Pull down to retry.</p>
    <div *ngIf="recentReadings.length" class="panel compact-list">
     <a *ngFor="let row of recentReadings; trackBy: trackRecent" class="reading-row" [routerLink]="['/tabs/buoys',row.deviceId,'history']">
-     <span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div class="row-main"><strong>{{row.deviceName}}</strong><p class="muted">{{row.reading.measuredAt?(row.reading.measuredAt|date:'MMM d, h:mm a'):'Reading time unavailable'}}</p>
+     <span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div class="row-main"><strong>{{row.deviceName}}</strong><p class="muted">{{row.reading.measuredAt?(row.reading.measuredAt|date:'MMM d, h:mm a'):'Reading time unknown'}}</p>
      <ng-container *ngIf="oilPresentation(row.reading.classification,row.reading.schemaVersion,row.reading.qualityFlags,row.reading.oilSignal) as result"><span class="result-pill" [attr.data-tone]="result.tone">{{result.label}}</span><p class="reading-reliability" *ngIf="result.quality">{{result.quality}}</p></ng-container>
      <p class="muted" *ngIf="(row.reason||retestReason(row.reading.qualityFlags)) as reason">{{reason}}</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
     </a>

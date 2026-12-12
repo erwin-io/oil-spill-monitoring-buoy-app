@@ -274,3 +274,18 @@ test('reading history pull refresh bypasses server cache and completes on succes
  assert.equal(completed,2);assert.equal(page.items.length,1);
  page.dateOpen=true;page.setDay('2026-12-12T00:00:00');assert.equal(page.day,'2026-12-12');assert.equal(page.dateOpen,false);
 });
+
+test('dashboard last buoy contact is not changed by refreshing app data',async()=>{
+ const last='2000-01-01T00:00:00Z';
+ const {page}=mount('dashboard',{api:{devices:async()=>({items:[{id:'B1',name:'One',lastSeenAt:last},{id:'B2',name:'New'},{id:'B3',name:'Disabled',status:'DISABLED'}]}),alerts:async()=>({items:[],openCount:5}),history:async()=>({items:[]})}});
+ await page.reload();assert.equal(page.lastBuoyContact,new Date(last).toISOString());assert.equal(page.online,0);assert.equal(page.offline,1);assert.equal(page.otherConnections,2);assert.equal(page.openAlerts,5);
+ await page.reload();assert.equal(page.lastBuoyContact,new Date(last).toISOString());
+});
+test('history buoy picker searches by name and ID and ignores unknown selections',async()=>{
+ const {page}=mount('history',{api:{history:async()=>({items:[],nextCursor:null})}});
+ page.devices=[{id:'B1',name:'BlueGuard North'},{id:'B2',name:'BlueGuard South'}];
+ page.openBuoyPicker();assert.equal(page.buoyPickerOpen,true);page.buoySearch=' south ';assert.equal(page.matchingBuoys[0].id,'B2');
+ page.buoySearch='b1';assert.equal(page.matchingBuoys.length,1);assert.equal(page.matchingBuoys[0].id,'B1');
+ await page.selectBuoy('unauthorized');assert.equal(page.buoyPickerOpen,true);
+ await page.selectBuoy('B2');assert.equal(page.id,'B2');assert.equal(page.buoyPickerOpen,false);assert.equal(page.buoySearch,'');
+});

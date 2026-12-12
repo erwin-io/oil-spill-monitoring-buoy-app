@@ -1,21 +1,27 @@
 import {uiError} from '../core/ui-error';
 import {oilPresentation,qualityFlag,readingStatus,resultTone,localDay,compareReadingTime,oilSignalLabel,retestReason} from '../core/reading-display';
 import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';
-import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption} from '@ionic/angular/standalone';
+import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption,IonSearchbar,IonList,IonItem,IonLabel} from '@ionic/angular/standalone';
 import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {ScreenCacheService} from '../core/screen-cache.service';import {Device,Measurement,Page} from '../core/models';
-@Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
+@Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton,IonRefresher,IonRefresherContent,IonDatetime,IonModal,IonSelect,IonSelectOption,IonSearchbar,IonList,IonItem,IonLabel],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
 export class HistoryPage{
  private api=inject(ApiService);private auth=inject(AuthService);private route=inject(ActivatedRoute);private cache=inject(ScreenCacheService);
  readonly scopedId=this.route.snapshot.paramMap.get('id')??'';id=this.scopedId;
- devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;dateOpen=false;
+ devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;dateOpen=false;buoyPickerOpen=false;buoySearch='';
  private generation=0;private renderedUid:string|null=null;private renderedId='';
  readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
+ get selectedBuoy(){return this.devices.find(d=>d.id===this.id);}
+ get matchingBuoys(){const q=this.buoySearch.trim().toLowerCase();return this.devices.filter(d=>!q||d.name.toLowerCase().includes(q)||d.id.toLowerCase().includes(q));}
+ trackBuoy(_index:number,d:Device){return d.id;}
+ openBuoyPicker(){if(!this.devices.length)return;this.buoySearch='';this.buoyPickerOpen=true;}
+ closeBuoyPicker(){this.buoyPickerOpen=false;this.buoySearch='';}
+ async selectBuoy(id:string){if(!this.devices.some(d=>d.id===id))return;this.closeBuoyPicker();if(this.id!==id)await this.choose(id);}
  trackReading(_index:number,m:Measurement){return m.measurementId;}
  get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||oilPresentation(m.classification,m.schemaVersion,m.qualityFlags,m.oilSignal).label===this.filter)).sort(compareReadingTime);}
  async ionViewWillEnter(fresh=false){
   const uid=this.auth.profile()?.uid??null;
   if(this.renderedUid!==uid){
-   this.renderedUid=uid;this.generation++;this.devices=[];this.items=[];this.cursor=null;this.updated=0;this.day='';this.filter='ALL';this.dateOpen=false;this.id=this.scopedId;this.renderedId='';
+   this.renderedUid=uid;this.generation++;this.devices=[];this.items=[];this.cursor=null;this.updated=0;this.day='';this.filter='ALL';this.dateOpen=false;this.closeBuoyPicker();this.id=this.scopedId;this.renderedId='';
   }
   this.error='';
   if(this.scopedId){this.id=this.scopedId;await this.reload(fresh);return;}
@@ -25,14 +31,14 @@ export class HistoryPage{
     if(uid!==this.auth.profile()?.uid)return;
     this.devices=data.items;
     const next=data.items.some(d=>d.id===this.id)?this.id:data.items[0]?.id??'';
-    if(next!==this.id){this.id=next;this.items=[];this.cursor=null;this.updated=0;this.generation++;}
+    if(next!==this.id){this.id=next;this.items=[];this.cursor=null;this.updated=0;this.generation++;if(!next){this.busy=false;this.renderedId='';this.closeBuoyPicker();}}
     if(next&&(!initial||next!==this.renderedId))initial=this.reload(fresh);
    },fresh);
    await initial;
   }catch(error){if(uid===this.auth.profile()?.uid){this.error=uiError(error);if([401,403].includes((error as {status?:number})?.status??0)){this.devices=[];this.items=[];this.cursor=null;this.updated=0;}}}
  }
  setDay(value:string|string[]|null|undefined){if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))this.day=value.slice(0,10);this.dateOpen=false;}
- async refresh(event:{target:EventTarget|null}){try{if(this.id)await this.reload(true);else await this.ionViewWillEnter(true);}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
+ async refresh(event:{target:EventTarget|null}){try{if(this.scopedId)await this.reload(true);else await this.ionViewWillEnter(true);}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
  async reload(fresh=true){
   if(!this.id){this.items=[];this.cursor=null;return;}
   const generation=++this.generation,uid=this.auth.profile()?.uid,id=this.id;

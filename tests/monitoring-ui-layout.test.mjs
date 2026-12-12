@@ -73,3 +73,13 @@ test('requested blue headers, standalone filter and capability-aware buoy detail
  assert.match(detail,/\*ngIf="d.signalStrengthDbm!=null"/);
  assert.match(detail,/connectivity\(d\)/);assert.match(detail,/d.lastSeenAt/);
 });
+
+test('app refresh and actual buoy contact have distinct labels; buoy selection is searchable Ionic UI',()=>{
+ const home=page('dashboard'),history=page('history');
+ assert.match(home,/Last buoy contact/);assert.match(home,/lastBuoyContact/);
+ assert.match(home,/App data updated/);assert.doesNotMatch(home,/Not online|Update available|Synced/);
+ assert.match(home,/<span class="metric-label">Offline/);
+ assert.match(history,/<ion-modal class="buoy-picker-modal"/);
+ assert.match(history,/Search buoy name or ID/);assert.match(history,/let d of matchingBuoys/);
+ assert.match(history,/selectBuoy\(d.id\)/);assert.doesNotMatch(history,/<select\b/);
+});

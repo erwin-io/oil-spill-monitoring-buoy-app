@@ -43,7 +43,13 @@ export class DashboardPage{
  trackDevice(_index:number,d:Device){return d.id;}
  trackAlert(_index:number,a:Alert){return a.id;}
  trackRecent(_index:number,row:ReadingEntry){return row.deviceId+'|'+row.reading.measurementId;}
- get openAlerts(){return this.alerts.filter(a=>a.status==='OPEN').length}
+ get openAlerts(){return this.cache.peek<Page<Alert>>('alerts')?.openCount??this.alerts.filter(a=>a.status==='OPEN').length}
+ get partialAlertCount(){const page=this.cache.peek<Page<Alert>>('alerts');return Boolean(page?.nextCursor&&page.openCount==null);}
+ get offline(){return this.devices.filter(d=>connectivity(d)==='Offline').length;}
+ get otherConnections(){return this.devices.length-this.online-this.offline;}
+ get lastBuoyContact():string|null{const times=this.devices.map(d=>Date.parse(d.lastSeenAt??'')).filter(t=>Number.isFinite(t)&&t<=Date.now());return times.length?new Date(Math.max(...times)).toISOString():null;}
+ get savedBuoyData(){this.cache.version();return Boolean(this.error)||this.cache.isStale('devices');}
+ get appDataUpdated(){this.cache.version();return this.cache.lastUpdated('devices')??null;}
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;
  private loadingPromise?:Promise<void>;
