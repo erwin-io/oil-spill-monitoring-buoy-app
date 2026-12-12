@@ -1,9 +1,9 @@
 <ion-header class="no-shadow">
-  <ion-toolbar><ion-title>My Buoys</ion-title></ion-toolbar>
+  <ion-toolbar color="primary"><ion-title>My Buoys</ion-title></ion-toolbar>
   <ion-toolbar class="search"><ion-searchbar placeholder="Search buoy name or ID" [value]="term" [debounce]="200" (ionInput)="onSearch($event.detail.value)" aria-label="Search buoys"></ion-searchbar></ion-toolbar>
 </ion-header>
 <ion-content><ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content></ion-refresher-content></ion-refresher><div class="monitor-page buoy-page">
-  <div class="panel classification-filter"><ion-select label="Reading result" label-placement="stacked" fill="outline" interface="alert" [interfaceOptions]="{ header: 'Reading result' }" [(ngModel)]="filter"><ion-select-option value="ALL">All</ion-select-option><ion-select-option value="No oil detected">No oil detected</ion-select-option><ion-select-option value="Possible oil detected">Possible oil detected</ion-select-option><ion-select-option value="Oil status unknown">Oil status unknown</ion-select-option><ion-select-option value="Awaiting oil check">Awaiting oil check</ion-select-option></ion-select></div>
+  <div class="classification-filter"><ion-select label="Reading result" label-placement="stacked" fill="outline" interface="alert" [interfaceOptions]="{ header: 'Reading result' }" [(ngModel)]="filter"><ion-select-option value="ALL">All</ion-select-option><ion-select-option value="No oil detected">No oil detected</ion-select-option><ion-select-option value="Possible oil detected">Possible oil detected</ion-select-option><ion-select-option value="Oil status unknown">Oil status unknown</ion-select-option><ion-select-option value="Awaiting oil check">Awaiting oil check</ion-select-option></ion-select></div>
   <div *ngIf="loading&&!loadedOnce" class="skeleton" role="status" aria-label="Loading your buoys"></div>
   <p *ngIf="loading&&loadedOnce" class="sr-only" role="status">Syncing your buoys…</p>
   <p *ngIf="stale&&!loading" class="hint" role="status">Buoy information may have changed. Pull down to refresh.</p>

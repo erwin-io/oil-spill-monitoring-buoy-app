@@ -19,3 +19,6 @@ ion-content{flex:1}
 .pairing-form .device-card strong{overflow-wrap:anywhere}
 .pairing-form .status-card p{color:var(--muted);line-height:1.5;font-size:.8rem}
 .pairing-cancel{align-self:center}
+
+/* Preserve the established BlueGuard header; search toolbar remains separate. */
+ion-toolbar[color="primary"]{--background:var(--ion-color-primary);--color:var(--ion-color-primary-contrast)}

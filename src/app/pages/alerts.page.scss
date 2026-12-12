@@ -17,3 +17,6 @@ ion-content{--background:#fff}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .blueguard-empty-layout{min-height:calc(100dvh - 200px);display:flex;align-items:center;justify-content:center;padding:20px}
 .inbox-page>ion-button{margin:14px 16px}
+
+/* Preserve the established BlueGuard header; search toolbar remains separate. */
+ion-toolbar[color="primary"]{--background:var(--ion-color-primary);--color:var(--ion-color-primary-contrast)}

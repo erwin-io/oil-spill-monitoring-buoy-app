@@ -63,3 +63,13 @@ test('standard notification inbox, device cards and short-ID onboarding',()=>{
  assert.doesNotMatch(add,/Public QR payload|>Close<|<textarea id="public-qr"/);
  assert.equal((add.match(/aria-label="Close Add Device"/g)||[]).length,1);
 });
+
+test('requested blue headers, standalone filter and capability-aware buoy detail',()=>{
+ for(const name of ['devices','alerts','add-device'])assert.match(page(name),/<ion-toolbar color="primary">/);
+ assert.match(page('devices'),/class="classification-filter"/);
+ assert.doesNotMatch(page('devices'),/class="panel classification-filter"/);
+ const detail=page('device-detail');
+ assert.doesNotMatch(detail,/telemetry-grid|batteryPercent|<h2>Device status<\/h2>/);
+ assert.match(detail,/\*ngIf="d.signalStrengthDbm!=null"/);
+ assert.match(detail,/connectivity\(d\)/);assert.match(detail,/d.lastSeenAt/);
+});

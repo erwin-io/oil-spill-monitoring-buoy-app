@@ -2,8 +2,8 @@
 ion-toolbar.search{--background:#fff}
 ion-toolbar.search ion-searchbar{--border-radius:16px;--background:#f3f6fb;--box-shadow:none;padding:8px 12px}
 .buoy-page{padding-bottom:90px;gap:12px}
-.classification-filter{margin-top:12px;padding:10px 12px}
-.classification-filter ion-select{--padding-start:10px;--padding-end:10px;--border-radius:12px;font-size:.85rem}
+.classification-filter{margin-top:12px;padding:0;background:transparent;border:0}
+.classification-filter ion-select{--background:#fff;--padding-start:10px;--padding-end:10px;--border-radius:12px;font-size:.85rem}
 .buoy-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .buoy-card{display:flex;flex-direction:column;gap:12px;color:var(--ink);text-decoration:none;padding:15px;box-shadow:0 3px 12px #18395c0a}
 .device-card-top,.device-name,.device-card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -21,3 +21,6 @@ ion-toolbar.search ion-searchbar{--border-radius:16px;--background:#f3f6fb;--box
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 @media(min-width:560px){.buoy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:600px){.blueguard-empty-layout{min-height:250px}}
+
+/* Preserve the established BlueGuard header; search toolbar remains separate. */
+ion-toolbar[color="primary"]{--background:var(--ion-color-primary);--color:var(--ion-color-primary-contrast)}
