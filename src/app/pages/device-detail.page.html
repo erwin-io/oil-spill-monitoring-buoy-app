@@ -10,7 +10,7 @@
       <p *ngIf="d.latestMeasurementSchema===7">This is an experimental oil check, not a confirmed oil spill or clean-water result.</p>
       <p *ngIf="retestReason(latest?.qualityFlags??d.latestQualityFlags) as reason">{{reason}}</p>
       <p *ngIf="oilSignalLabel(latest?.oilSignal) as signal">Experimental: {{signal}}</p>
-      <p>Reading time: {{d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'Unavailable'}}</p>
+      <p>Reading time: {{latest?(latest.measuredAt?(latest.measuredAt|date:'medium'):'Unavailable'):(d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'Unavailable')}}</p>
       <p *ngIf="connectivity(d)!=='Online'">The last reading may be outdated.</p>
     </div>
     <div class="card"><h3>Reading logs</h3><p>See previous readings, dates and times.</p><ion-button expand="block" [routerLink]="['/tabs/buoys',id,'history']">View complete reading logs</ion-button></div>

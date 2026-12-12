@@ -3,7 +3,7 @@
  <p class="hint">Newest reading time first. Readings without a known collection time appear last; experimental signals do not confirm oil or clean water.</p>
  <div class="card filters">
   <label *ngIf="!scopedId">Buoy<select [ngModel]="id" (ngModelChange)="choose($event)"><option *ngFor="let d of devices" [value]="d.id">{{d.name}}</option></select></label>
-  <label>Date<input type="date" [(ngModel)]="day"></label>
+  <label>Reading date<input type="date" [(ngModel)]="day"></label>
   <label>Result<select [(ngModel)]="filter"><option value="ALL">All results</option><option>No oil detected</option><option>Possible oil detected</option><option>Oil check: retest needed</option><option>Oil check: not verified</option></select></label>
   <ion-button fill="clear" (click)="day='';filter='ALL'">Clear filters</ion-button>
   <ion-button fill="outline" [disabled]="busy" (click)="reload()">Refresh readings</ion-button>

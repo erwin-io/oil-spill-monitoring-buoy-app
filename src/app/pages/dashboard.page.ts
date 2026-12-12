@@ -1,4 +1,4 @@
-import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,oilSignalLabel,retestReason,type ReadingEntry} from '../core/reading-display';
+import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -36,7 +36,7 @@ export class DashboardPage{
  alerts:Alert[]=[];
  readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly connectivity=connectivity;readonly alertTitle=alertTitle;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  recentError='';recentBusy=false;
- get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId));}
+ get recentReadings():ReadingEntry[]{const ids=new Set(this.devices.map(d=>d.id));return (this.cache.peek<ReadingEntry[]>('recent-readings')??[]).filter(row=>ids.has(row.deviceId)).sort((a,b)=>compareReadingTime(a.reading,b.reading));}
  get openAlerts(){return this.alerts.filter(a=>a.status==='OPEN').length}
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;

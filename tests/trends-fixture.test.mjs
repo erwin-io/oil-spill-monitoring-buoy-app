@@ -75,3 +75,5 @@ test('chart keeps missing battery and GSM as gaps rather than inventing zeros',(
  page.metric='signalStrengthDbm';page.render();
  assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data),[-70,null]);
 });
+
+test('pilot oil-check states are not plotted as numeric oil classifications',()=>{const {page,captured}=trendsHarness();page.items=[{schemaVersion:7,classification:'OIL_CHECK_RETEST',measuredAt:null},{schemaVersion:7,classification:'OIL_CHECK_UNVERIFIED',measuredAt:null}];page.metric='classification';page.render();assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data),[null,null]);});

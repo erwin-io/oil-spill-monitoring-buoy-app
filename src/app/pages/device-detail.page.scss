@@ -1,3 +1,5 @@
 .metric strong{font-size:1.2rem;overflow-wrap:anywhere}.nav{display:flex;flex-direction:column;gap:16px}.nav a{color:#087a92;font-weight:600;text-decoration:none}
 
 .reading-result[data-tone="normal"]{color:#176b43}.reading-result[data-tone="oil"]{color:#a14316}.reading-result[data-tone="unclear"]{color:#765918}.card summary{cursor:pointer;color:#087a92;font-weight:650}.status-card h2{margin:8px 0}
+
+.reading-result[data-tone="retest"]{color:#92510d}
