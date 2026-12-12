@@ -92,12 +92,16 @@ export class LoginPage {
       this.form.controls.password.reset();
       await this.router.navigateByUrl(getPostLoginTarget(), { replaceUrl: true });
     } catch (error) {
-      const message = (error as Error).message ?? '';
-      if (/auth\/(popup-closed-by-user|cancelled-popup-request)|cancelled|canceled/i.test(message)) {
+      const failure=error as {message?:string;code?:string|number}|null;
+      const message=typeof error==='string'?error:failure?.message??'';
+      const code=String(failure?.code??'');
+      if (/auth\/(popup-closed-by-user|cancelled-popup-request)|cancelled|canceled/i.test(message+' '+code)||code==='12501'||/^12501\s*:?\s*$/.test(message)) {
         // User dismissed the account chooser; no account or security changes.
-      } else if (/auth\/(account-exists-with-different-credential)/.test(message)) {
+      } else if (/^10\s*:/i.test(message.trim())||/^10$/.test(message.trim())||code==='10'||/DEVELOPER_ERROR|ApiException:\s*10\b/i.test(message+' '+code)) {
+        this.error = 'Google sign-in is not configured for this version of the app (error 10). Use email and password if available, or contact the app administrator.';
+      } else if (/auth\/(account-exists-with-different-credential)/.test(message+' '+code)) {
         this.error = 'This email already has another sign-in method. Sign in with your email and password first.';
-      } else if (/auth\/(unauthorized-domain|operation-not-allowed)/.test(message)) {
+      } else if (/auth\/(unauthorized-domain|operation-not-allowed)/.test(message+' '+code)) {
         this.error = 'Google Sign-In is not configured for this app address. Contact the administrator.';
       } else {
         this.error = message || 'Unable to sign in with Google. Please retry.';

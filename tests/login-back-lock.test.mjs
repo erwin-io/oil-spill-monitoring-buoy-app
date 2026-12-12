@@ -169,3 +169,15 @@ test('Login busy overlay remains full screen while inputs/buttons are disabled',
  assert.match(template,/@if\(busy\)\{<app-auth-busy-overlay/);
  assert.match(source,/subscribeWithPriority\(10000,\(\)=>\{\}\)/);
 });
+
+test('native Google configuration error 10 is actionable and never treated as success or cancellation',async()=>{
+ for(const failure of [new Error('10: '),{code:10},{message:'com.google.android.gms.common.api.ApiException: 10:'},{code:'DEVELOPER_ERROR'}]){
+  const h=harness();const attempt=h.page.googleLogin();h.google.reject(failure);await attempt;
+  assert.match(h.page.error,/not configured for this version.*error 10/);
+  assert.equal(h.routes.length,0);assert.equal(h.page.busy,false);assert.deepEqual(h.activePriorities(),[]);
+ }
+});
+test('native Google chooser cancellation returns to sign-in without a raw error',async()=>{
+ const h=harness();const attempt=h.page.googleLogin();h.google.reject({message:'12501:'});await attempt;
+ assert.equal(h.page.error,'');assert.equal(h.page.busy,false);assert.equal(h.routes.length,0);assert.deepEqual(h.activePriorities(),[]);
+});
