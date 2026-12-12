@@ -1,24 +1,27 @@
-<ion-header class="no-shadow"><ion-toolbar color="primary">
-  <ion-title>Add Device</ion-title>
-  <ion-buttons slot="end"><ion-button aria-label="Close Add Device" color="light" fill="clear" (click)="close()">
+<ion-header class="no-shadow"><ion-toolbar>
+  <ion-title>Add buoy</ion-title>
+  <ion-buttons slot="end"><ion-button aria-label="Close Add Device" color="primary" fill="clear" (click)="close()">
     <ion-icon name="close-outline" slot="icon-only"></ion-icon>
   </ion-button></ion-buttons>
 </ion-toolbar></ion-header>
 <ion-content class="pairing-content">
- <div class="page pairing-form">
+ <div class="monitor-page pairing-form">
   <ng-container *ngIf="publicMonitoring; else legacyPairing">
-   <h2 class="top-title">Add a BlueGuard Buoy</h2>
-   <p class="hint">Scan the public QR label to add this buoy to My Buoys. No reset, pairing, or device connection is required.</p>
-   <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy">{{busy?'Adding buoy…':'Scan QR Code'}}</ion-button>
-   <label for="public-qr">Public QR payload (camera-free option)</label>
-   <textarea id="public-qr" class="qr-payload" [value]="qrPayloadText" (input)="qrPayloadText=$any($event.target).value" autocomplete="off" spellcheck="false" rows="3" [disabled]="busy"></textarea>
-   <ion-button expand="block" class="regular pairing-action" fill="outline" (click)="useQrPayload()" [disabled]="busy || !qrPayloadText.trim()">Add buoy</ion-button>
-   <p *ngIf="deviceId" class="hint">Buoy: {{deviceId}}</p>
+   <section class="scan-panel">
+    <div class="scan-illustration" aria-hidden="true"><svg viewBox="0 0 160 160" width="160" height="160" fill="none" stroke-linecap="round"><path d="M12 46V18q0-6 6-6h28M114 12h28q6 0 6 6v28M148 114v28q0 6-6 6h-28M46 148H18q-6 0-6-6v-28" stroke="#0755d9" stroke-width="4"/><g fill="#17499e"><rect x="35" y="35" width="32" height="32" rx="4"/><rect x="93" y="35" width="32" height="32" rx="4"/><rect x="35" y="93" width="32" height="32" rx="4"/><path d="M78 35h7v12h-7zM78 56h7v11h-7zM78 78h12v12H78zM98 78h27v8H98zM35 78h30v7H35zM78 98h10v27H78zM99 96h10v10H99zM115 96h10v29h-10zM99 115h10v10H99z"/></g><g fill="#eaf2ff"><rect x="43" y="43" width="16" height="16" rx="2"/><rect x="101" y="43" width="16" height="16" rx="2"/><rect x="43" y="101" width="16" height="16" rx="2"/></g></svg></div>
+    <h1>Scan buoy QR code</h1><p class="muted">Find the QR label on your buoy.</p>
+    <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy">{{busy?'Adding buoy…':'Scan QR code'}}</ion-button>
+   </section>
+   <button type="button" class="manual-toggle text-action" (click)="manualOpen=!manualOpen" [attr.aria-expanded]="manualOpen" [disabled]="busy">{{manualOpen?'Hide manual entry':'Enter buoy ID manually'}}</button>
+   <section class="panel manual-panel" *ngIf="manualOpen">
+    <label for="public-qr">Buoy ID</label>
+    <input id="public-qr" class="buoy-code" [value]="qrPayloadText" (input)="qrPayloadText=$any($event.target).value" (keydown.enter)="useManualCode()" placeholder="e.g. 123456" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" [disabled]="busy">
+    <ion-button expand="block" class="regular pairing-action" (click)="useManualCode()" [disabled]="busy||!qrPayloadText.trim()">Add buoy</ion-button>
+   </section>
    <p *ngIf="error" role="alert" class="error">{{error}}</p>
-   <ion-button fill="clear" class="pairing-cancel" (click)="close()" [disabled]="busy">Close</ion-button>
   </ng-container>
   <ng-template #legacyPairing>
-  <h2 class="top-title">Connect your BlueGuard Buoy</h2>
+  <div class="scan-illustration" aria-hidden="true"><svg viewBox="0 0 160 160" width="160" height="160" fill="none" stroke-linecap="round"><path d="M12 46V18q0-6 6-6h28M114 12h28q6 0 6 6v28M148 114v28q0 6-6 6h-28M46 148H18q-6 0-6-6v-28" stroke="#0755d9" stroke-width="4"/><g fill="#17499e"><rect x="35" y="35" width="32" height="32" rx="4"/><rect x="93" y="35" width="32" height="32" rx="4"/><rect x="35" y="93" width="32" height="32" rx="4"/><path d="M78 35h7v12h-7zM78 56h7v11h-7zM78 78h12v12H78zM98 78h27v8H98zM35 78h30v7H35zM78 98h10v27H78zM99 96h10v10H99zM115 96h10v29h-10zM99 115h10v10H99z"/></g><g fill="#eaf2ff"><rect x="43" y="43" width="16" height="16" rx="2"/><rect x="101" y="43" width="16" height="16" rx="2"/><rect x="43" y="101" width="16" height="16" rx="2"/></g></svg></div><h2 class="top-title">Connect your BlueGuard Buoy</h2>
   <p class="hint">Press RESET on your buoy, then scan its private QR label within five minutes. Keep the label private. Your buoy needs LTE service.</p>
   <ion-button expand="block" class="regular pairing-action" (click)="scan()" [disabled]="busy || !!intentId">
    {{busy?'Preparing connection…':'Scan QR Code'}}
@@ -57,7 +60,7 @@
   <p *ngIf="error" role="alert" class="error">{{error}}</p>
   <ion-button *ngIf="deviceId && !busy && state!=='WAITING_FOR_PAIR' && state!=='PENDING' && state!=='CONFIRMED'"
      class="regular pairing-action" expand="block" fill="outline" (click)="retry()">Retry pairing</ion-button>
-  <ion-button fill="clear" class="pairing-cancel" (click)="close()">{{intentId?'Cancel pairing':'Close'}}</ion-button>
+  <ion-button *ngIf="intentId" fill="clear" class="pairing-cancel" (click)="close()">Cancel pairing</ion-button>
   </ng-template>
  </div>
 </ion-content>

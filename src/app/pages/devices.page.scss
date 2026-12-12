@@ -1,19 +1,23 @@
-/* Match the SEEFIX Reporter search toolbar and rounded, shadowless input. */
-ion-toolbar.search { --background: var(--ion-color-primary-contrast); }
-ion-toolbar.search ion-searchbar {
-  --border-radius: 16px;
-  --background: #ededed;
-  --box-shadow: none;
-  padding: 8px 12px;
-}
-.classification-filter {
-  margin-top: 12px;
-  margin-bottom: 20px;
-}
-.card p { margin: 6px 0; }
-.card strong { max-width: 62%; overflow-wrap: anywhere; }
-
-.blueguard-empty-layout{min-height:calc(100dvh - 295px);display:flex;align-items:center;justify-content:center;padding:18px 4px 80px;box-sizing:border-box}
+@use './monitoring-panels';
+ion-toolbar.search{--background:#fff}
+ion-toolbar.search ion-searchbar{--border-radius:16px;--background:#f3f6fb;--box-shadow:none;padding:8px 12px}
+.buoy-page{padding-bottom:90px;gap:12px}
+.classification-filter{margin-top:12px;padding:10px 12px}
+.classification-filter ion-select{--padding-start:10px;--padding-end:10px;--border-radius:12px;font-size:.85rem}
+.buoy-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.buoy-card{display:flex;flex-direction:column;gap:12px;color:var(--ink);text-decoration:none;padding:15px;box-shadow:0 3px 12px #18395c0a}
+.device-card-top,.device-name,.device-card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.buoy-illustration{display:grid;place-items:center;width:62px;height:62px;border-radius:17px;background:linear-gradient(145deg,#eaf2ff,#d8eaff);color:#0755d9;flex:none}
+.connection-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#edf2f7;color:#475569;padding:6px 10px;font-weight:650;font-size:.72rem}
+.connection-chip span{width:7px;height:7px;border-radius:50%;background:currentColor}
+.connection-chip[data-online="true"]{background:#e5f6ec;color:#146342}
+.device-name h2{font-size:1.05rem;overflow-wrap:anywhere}
+.device-name p{margin-top:4px}
+.oil-status{display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:#f7f9fc;border-radius:12px;padding:10px}
+.reading-reliability{font-size:.72rem;font-weight:600;color:#85500d;line-height:1.4}
+.device-card-footer{border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.device-card-footer strong{font-size:.73rem;font-weight:600}
+.blueguard-empty-layout{min-height:calc(100dvh - 295px);display:flex;align-items:center;justify-content:center;padding:18px 4px 80px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(min-width:560px){.buoy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:600px){.blueguard-empty-layout{min-height:250px}}
-
-.result-pill[data-tone="unclear"]{background:#fff1d5;color:#85500d}.result-pill[data-tone="oil"]{background:#ffeadf;color:#923b16}.result-pill[data-tone="normal"]{background:#e5f6ec;color:#146342}

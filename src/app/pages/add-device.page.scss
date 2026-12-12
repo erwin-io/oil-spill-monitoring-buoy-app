@@ -1,13 +1,21 @@
-:host{display:flex;flex-direction:column;height:100%;background:#fff}
-ion-content{flex:1;--background:#fff}
-.pairing-form{padding:22px 18px 40px}
-.pairing-form .top-title{margin:12px 0 20px;line-height:1.3;font-size:1.45rem}
-.pairing-form .hint{line-height:1.55;margin:0 0 24px;color:#64748b}
-.pairing-form .pairing-action{--border-radius:12px;min-height:50px;margin:0 0 18px;text-transform:none;font-weight:650}
-.pairing-form .pairing-cancel{margin:15px 0 0;text-transform:none}
-.pairing-form .device-card{display:flex;flex-direction:column;gap:7px;padding:17px;margin:14px 0}
-.pairing-form .device-caption{color:#64748b;font-size:.82rem}
-.pairing-form .device-card strong{overflow-wrap:anywhere;font-size:1.2rem}
-.pairing-form .status-card{margin:14px 0;padding:18px}
-.card p{margin-bottom:0;color:#688092;line-height:1.5}
-.qr-payload{display:block;width:100%;box-sizing:border-box;margin:8px 0 12px;padding:12px;border:1px solid var(--ion-color-medium);border-radius:12px;background:var(--ion-background-color);color:var(--ion-text-color);font:inherit;resize:vertical}
+@use './monitoring-panels';
+:host{display:flex;flex-direction:column;height:100%;background:#f3f6fb}
+ion-content{flex:1}
+.pairing-form{padding:24px 20px 40px;max-width:460px;gap:12px}
+.scan-panel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.scan-illustration{background:#eaf2ff;border:1px solid #dce8ff;border-radius:27px;width:min(100%,192px);aspect-ratio:1;display:grid;place-items:center;margin:10px auto 12px}
+.scan-illustration svg{max-width:82%;height:auto}
+.scan-panel h1{font-size:1.36rem}
+.pairing-form .hint{line-height:1.5;margin:0;color:var(--muted)}
+.pairing-form .pairing-action{--border-radius:12px;min-height:48px;margin:10px 0 0;text-transform:none;font-weight:650;width:100%}
+.manual-toggle{border:0;background:transparent;align-self:center;cursor:pointer;padding:0 12px}
+.manual-panel{display:flex;flex-direction:column;gap:8px}
+.manual-panel label{font-size:.82rem;font-weight:600}
+.buoy-code,.qr-payload{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f7f9fc;color:var(--ink);font:inherit}
+.buoy-code{font-size:1.05rem;letter-spacing:.03em}
+.qr-payload{resize:vertical}
+.pairing-form .device-card,.pairing-form .status-card{display:flex;flex-direction:column;gap:7px;padding:14px;background:white;border:1px solid var(--line);border-radius:14px}
+.pairing-form .device-caption{color:var(--muted);font-size:.82rem}
+.pairing-form .device-card strong{overflow-wrap:anywhere}
+.pairing-form .status-card p{color:var(--muted);line-height:1.5;font-size:.8rem}
+.pairing-cancel{align-self:center}

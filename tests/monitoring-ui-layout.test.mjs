@@ -50,3 +50,16 @@ test('network overview uses a shared indicator, count and label column for all t
  assert.match(css,/font-variant-numeric:tabular-nums/);
  assert.match(css,/grid-template-columns:subgrid/);
 });
+
+test('standard notification inbox, device cards and short-ID onboarding',()=>{
+ const inbox=page('alerts'),devices=page('devices'),add=page('add-device'),home=page('dashboard');
+ assert.doesNotMatch(inbox,/inbox-summary|Stay informed|Open incidents/);
+ assert.match(inbox,/<ion-list/);assert.match(inbox,/<ion-item button/);assert.match(inbox,/unread-dot/);
+ assert.match(devices,/class="panel buoy-card"/);assert.match(devices,/class="buoy-grid"/);
+ const presentation='oilPresentation(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags) as result';
+ assert.ok(devices.includes(presentation)&&home.includes(presentation));
+ assert.match(devices,/class="result-pill" \[attr.data-tone\]="result.tone"/);
+ assert.match(add,/scan-illustration/);assert.match(add,/Enter buoy ID manually/);assert.match(add,/useManualCode\(\)/);
+ assert.doesNotMatch(add,/Public QR payload|>Close<|<textarea id="public-qr"/);
+ assert.equal((add.match(/aria-label="Close Add Device"/g)||[]).length,1);
+});

@@ -25,3 +25,11 @@ export function parsePublicDeviceQr(text:string):PublicDeviceQr{
   throw new Error('Invalid public device QR. Use a version 1 monitoring label.');
  return {deviceId:qr['deviceId']};
 }
+
+/** Manual entry uses only the public ID printed on the label. Never accept a
+ * URL, private QR credential or JSON here; scanning retains the strict V1 parser. */
+export function parsePublicDeviceCode(text:string):string{
+ const id=text.trim();
+ if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw new Error('Enter the buoy ID printed on its label.');
+ return id;
+}

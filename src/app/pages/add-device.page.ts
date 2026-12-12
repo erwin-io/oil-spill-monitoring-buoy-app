@@ -7,7 +7,7 @@ import {BarcodeScanner,BarcodeFormat} from '@capacitor-mlkit/barcode-scanning';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonButtons,IonIcon,ModalController} from '@ionic/angular/standalone';
 import {ApiService,PairState} from '../core/api.service';
 import {AuthService} from '../core/auth.service';
-import {parseDeviceQr,DeviceQr,parsePublicDeviceQr,PublicDeviceQr} from '../core/pairing-code';
+import {parseDeviceQr,DeviceQr,parsePublicDeviceQr,parsePublicDeviceCode,PublicDeviceQr} from '../core/pairing-code';
 import {uiError} from '../core/ui-error';
 import {ScreenCacheService} from '../core/screen-cache.service';
 import {addIcons} from 'ionicons';
@@ -21,7 +21,7 @@ export class AddDevicePage implements OnDestroy {
  private readonly auth=inject(AuthService);
  private readonly router=inject(Router);
  deviceId='';intentId='';state:PairState|''='';expiresAt='';
- qrPayloadText='';private qr?:DeviceQr;
+ qrPayloadText='';manualOpen=!Capacitor.isNativePlatform();private qr?:DeviceQr;
  busy=false;error='';networkInterrupted=false;
  get publicMonitoring(){return this.auth.profile?.()?.publicMonitoring===true;}
  private timer?:ReturnType<typeof setTimeout>;
@@ -76,7 +76,7 @@ export class AddDevicePage implements OnDestroy {
   this.error='';this.networkInterrupted=false;
   if(this.busy||this.intentId)return;
   if(!Capacitor.isNativePlatform()||!Capacitor.isPluginAvailable('BarcodeScanner')){
-   this.error=this.publicMonitoring?'Paste the public QR payload below to add a buoy.':'Paste the private QR payload below to pair in this browser.';return;
+   if(this.publicMonitoring){this.manualOpen=true;this.error='Camera scanning is unavailable here. Enter the buoy ID below.';}else this.error='Enter the private QR code below to connect in this browser.';return;
   }
   const epoch=this.generation;let found:DeviceQr|PublicDeviceQr|undefined;
   this.busy=true;
@@ -96,6 +96,12 @@ export class AddDevicePage implements OnDestroy {
    if(this.publicMonitoring)await this.beginMonitoring(found.deviceId);
    else if('credential' in found)await this.beginPairing(found);
   }
+ }
+ async useManualCode():Promise<void>{
+  if(!this.publicMonitoring||this.busy)return;
+  this.error='';
+  try{const id=parsePublicDeviceCode(this.qrPayloadText);this.qrPayloadText='';await this.beginMonitoring(id);}
+  catch(e){this.error=uiError(e);}
  }
  async useQrPayload():Promise<void>{
   try{

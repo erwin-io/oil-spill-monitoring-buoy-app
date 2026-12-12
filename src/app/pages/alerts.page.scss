@@ -1,2 +1,19 @@
 @use './monitoring-panels';
-.inbox-summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:linear-gradient(135deg,#0755d9,#133a92);color:#fff;border-radius:22px;padding:17px}.inbox-summary div{display:flex;flex-direction:column;gap:4px}.inbox-summary div+div{border-left:1px solid #ffffff45;padding-left:14px}.inbox-summary span{font-size:.77rem;color:#dce8ff}.inbox-summary strong{font-size:1.75rem}.inbox-list{display:flex;flex-direction:column;gap:9px}.notification-row{display:flex;align-items:flex-start;gap:10px;color:var(--ink);text-decoration:none}.notification-row.unread{border-color:#b8d2ff;background:#f9fbff}.notification-title{display:flex;align-items:baseline;gap:7px}.notification-title strong{font-size:.88rem;line-height:1.4}.unread-dot{display:inline-block;height:8px;width:8px;border-radius:50%;background:#0755d9;flex:none}.notification-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:7px}.notification-row .row-main p{margin:3px 0}.notification-row .chevron{align-self:center}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.blueguard-empty-layout{min-height:260px;display:flex;align-items:center;justify-content:center}
+ion-content{--background:#fff}
+.inbox-page{max-width:680px;margin:auto;padding-bottom:24px}
+.inbox-page>.muted,.inbox-page>.panel,.inbox-page>.skeleton{margin:12px 16px}
+.unread-summary{margin:0;padding:14px 16px 6px;color:var(--muted);font-size:.76rem;font-weight:600}
+.inbox-list{padding:0;background:transparent}
+.notification-row{--padding-start:16px;--inner-padding-end:14px;--min-height:82px;--background:#fff;--border-color:#e6edf5;--color:var(--ink)}
+.notification-row.unread{--background:#f1f6ff}
+.notification-row .icon-tile{position:relative;width:42px;height:42px;border-radius:50%;margin-inline-end:12px}
+.notification-row .row-main{margin-top:12px;margin-bottom:12px;white-space:normal}
+.notification-title strong{font-size:.9rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.notification-row.unread .notification-title strong{font-weight:700}
+.unread-dot{position:absolute;top:-1px;right:-1px;height:10px;width:10px;border:2px solid white;border-radius:50%;background:#0755d9}
+.notification-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.notification-row .row-main p{margin:3px 0;font-size:.76rem;color:var(--muted)}
+.notification-row .severity-chip{font-size:.68rem;padding:3px 8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.blueguard-empty-layout{min-height:calc(100dvh - 200px);display:flex;align-items:center;justify-content:center;padding:20px}
+.inbox-page>ion-button{margin:14px 16px}

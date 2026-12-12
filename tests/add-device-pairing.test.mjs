@@ -16,7 +16,7 @@ function harness(overrides={}){
   devices:async()=>({items:[{id:'BG-000124'}]}),
   ...overrides
  };
- const auth={currentUser:()=>uid?{uid}:null,bootstrap:async()=>{calls.boot++}};
+ const auth={profile:()=>({publicMonitoring:true}),currentUser:()=>uid?{uid}:null,bootstrap:async()=>{calls.boot++}};
  const router={navigate:async(...args)=>{calls.routes.push(args);return true},navigateByUrl:async()=>true};
  let dismissHook=()=>{};
  const modalController={getTop:async()=>({dismiss:async(_data,role)=>{calls.modalClosed++;calls.modalRoles.push(role);dismissHook();return true}})};
@@ -34,7 +34,7 @@ function harness(overrides={}){
   '@ionic/angular/standalone':{...ions,ModalController},
   '../core/api.service':{ApiService},
   '../core/auth.service':{AuthService},
-  '../core/pairing-code':{parseDeviceQr:value=>JSON.parse(value)},
+  '../core/pairing-code':{parseDeviceQr:value=>JSON.parse(value),parsePublicDeviceCode:value=>{const id=value.trim();if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))throw Error('Invalid ID');return id;}},
   '../core/ui-error':{uiError:e=>e?.message??'Connection failed'},
   '../core/screen-cache.service':{ScreenCacheService},
   'ionicons':{addIcons:()=>{}},
@@ -142,4 +142,15 @@ test('account switch during overlay dismissal prevents navigation',async()=>{
  h.onDismiss(()=>{h.page.ngOnDestroy();h.setUid('other')});
  await h.page.beginMonitoring('123456');
  assert.equal(h.calls.routes.length,0);
+});
+
+test('manual short ID uses public subscription without pairing',async()=>{
+ const ids=[];const h=harness({subscribeDevice:async id=>{ids.push(id);return {deviceId:id,subscribed:true}}});
+ h.page.qrPayloadText='123456';await h.page.useManualCode();
+ assert.deepEqual(ids,['123456']);assert.equal(h.calls.created.length,0);assert.equal(h.calls.routes[0][0][1],'123456');
+});
+test('browser scan opens manual entry and invalid ID never subscribes',async()=>{
+ const h=harness({subscribeDevice:async()=>{throw Error('must not subscribe')}});
+ await h.page.scan();assert.equal(h.page.manualOpen,true);assert.match(h.page.error,/Enter the buoy ID/);
+ h.page.qrPayloadText='https://invalid.test';await h.page.useManualCode();assert.match(h.page.error,/Invalid ID/);assert.equal(h.calls.routes.length,0);
 });

@@ -5,7 +5,7 @@ import {Component,inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
-import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonRefresher,IonRefresherContent,IonButtons,IonIcon} from '@ionic/angular/standalone';
+import {IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonRefresher,IonRefresherContent,IonButtons,IonIcon,IonList,IonItem,IonLabel} from '@ionic/angular/standalone';
 import {ApiService} from '../core/api.service';
 import {AuthService} from '../core/auth.service';
 import {ScreenCacheService} from '../core/screen-cache.service';
@@ -14,7 +14,7 @@ import {addIcons} from 'ionicons';
 import {checkmarkDoneOutline} from 'ionicons/icons';
 
 @Component({standalone:true,
- imports:[CommonModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonRefresher,IonRefresherContent,IonButtons,IonIcon,EmptyStateComponent],
+ imports:[CommonModule,RouterLink,IonContent,IonHeader,IonToolbar,IonTitle,IonButton,IonRefresher,IonRefresherContent,IonButtons,IonIcon,IonList,IonItem,IonLabel,EmptyStateComponent],
  templateUrl:'./alerts.page.html',styleUrls:['./alerts.page.scss']})
 export class AlertsPage{
  readonly alertTitle=alertTitle;readonly notificationTone=notificationTone;readonly notificationLabel=notificationLabel;

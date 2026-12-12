@@ -1,4 +1,4 @@
-import {oilPresentation,qualityFlag,readingStatus} from '../core/reading-display';
+import {oilPresentation,qualityFlag,readingStatus,connectivity} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -41,12 +41,7 @@ export class DevicesPage{
  get stale(){return this.cache.isStale('devices')||(!this.publicMonitoring&&(this.cache.isStale('invitations')||this.cache.isStale('transfers')));}
  trackDevice(_index:number,d:Device){return d.id;}
  onSearch(value: string | null | undefined){this.term=value??''}
- onlineLabel(d:Device):string{
-  if(d.status==='DISABLED')return 'Disabled';
-  if(!d.lastSeenAt)return 'Not yet online';
-  const age=Date.now()-Date.parse(d.lastSeenAt);
-  return Number.isFinite(age)&&age>=0&&age<60*60*1000?'Online':'Offline';
- }
+ onlineLabel(d:Device):string{return connectivity(d);}
  get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||oilPresentation(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags).label===this.filter))}
  get owned(){return this.shown.filter(d=>d.access==='OWNER')}
  get shared(){return this.shown.filter(d=>d.access==='VIEWER')}

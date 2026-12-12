@@ -101,6 +101,7 @@ test('Global outlined controls, no-shadow auth, and intentional monitoring toolb
     const html = read('src/app/pages/' + name + '.page.html');
     assert.ok(html.includes('class="no-shadow"'), name + ' toolbar should not cast shadow');
     if(name==='dashboard')assert.ok(html.includes('<ion-toolbar><ion-title>BlueGuard Buoy</ion-title>'),'Home uses the new white branded header');
+    else if(name==='devices')assert.ok(html.includes('<ion-toolbar><ion-title>My Buoys</ion-title>'),'My Buoys uses the monitoring header');
     else if(name==='alerts')assert.ok(html.includes('<ion-toolbar><ion-title>Notifications</ion-title>'),'Inbox uses the monitoring header');
     else assert.ok(html.includes('<ion-toolbar color="primary">'), name + ' needs primary toolbar');
   }
@@ -156,7 +157,7 @@ test('SEEFIX search toolbar and separation from classification filter', () => {
   assert.match(html, /<ion-toolbar class="search">/);
   assert.match(html, /\[debounce\]="200"/);
   assert.match(html, /\(ionInput\)="onSearch\(\$event.detail.value\)"/);
-  assert.ok(html.indexOf('</ion-header>')<html.indexOf('class="classification-filter"'));
+  assert.ok(html.indexOf('</ion-header>')<html.indexOf('class="panel classification-filter"'));
   assert.match(css, /--border-radius:\s*16px/);
   assert.match(css, /margin-top:\s*12px/);
   assert.ok(ts.includes('onSearch(value: string | null | undefined)'));
