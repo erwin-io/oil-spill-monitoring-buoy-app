@@ -1,30 +1,39 @@
-<ion-header class="no-shadow"><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/buoys"></ion-back-button></ion-buttons><ion-title>Buoy detail</ion-title></ion-toolbar></ion-header>
-<ion-content><ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content></ion-refresher-content></ion-refresher><div class="page">
-  <p *ngIf="busy">Loading device...</p><div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button expand="block" fill="outline" (click)="load()">Retry loading</ion-button></div>
-  <ng-container *ngIf="device as d"><p class="hint" *ngIf="updated">Last synced: {{updated|date:'medium'}} · Saved readings may be outdated.</p><h2>{{d.name}}</h2><p class="hint">{{d.id}} · {{d.publicMonitoring?'Monitoring':d.access==='OWNER'?'Owned':d.access==='VIEWER'?'Shared with you':'Available during setup'}}</p>
-    <div class="card status-card">
-      <div class="row"><strong>Connection</strong><span>{{connectivity(d)}}</span></div>
-      <p class="hint">Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>
-      <h3>Latest oil check</h3>
-      <h2 class="reading-result" [attr.data-tone]="resultTone(readingStatus(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags))">{{readingStatus(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags)}}</h2>
-      <p *ngIf="d.latestMeasurementSchema===7">This is an experimental oil check, not a confirmed oil spill or clean-water result.</p>
-      <p *ngIf="retestReason(latest?.qualityFlags??d.latestQualityFlags) as reason">{{reason}}</p>
-      <p *ngIf="oilSignalLabel(latest?.oilSignal) as signal">Experimental: {{signal}}</p>
-      <p>Reading time: {{latest?(latest.measuredAt?(latest.measuredAt|date:'medium'):'Unavailable'):(d.lastMeasurementAt?(d.lastMeasurementAt|date:'medium'):'Unavailable')}}</p>
-      <p *ngIf="connectivity(d)!=='Online'">The last reading may be outdated.</p>
-    </div>
-    <div class="card"><h3>Reading logs</h3><p>See previous readings, dates and times.</p><ion-button expand="block" [routerLink]="['/tabs/buoys',id,'history']">View complete reading logs</ion-button></div>
-    <details class="card"><summary>Advanced details</summary>
-      <p>Firmware: {{d.firmwareVersion||'Not reported'}} · Model: {{d.modelVersion||'Not reported'}}</p>
-      <p>Battery: {{d.batteryPercent==null?'Not reported':d.batteryPercent+'%'}} · Signal: {{d.signalStrengthDbm==null?'Not reported':d.signalStrengthDbm+' dBm'}}</p>
-      <p *ngIf="!d.publicMonitoring">Cleaning operation (wash pump): {{health?.washPump||'Not reported'}}</p>
-      <p *ngIf="!d.publicMonitoring">Valve: {{health?.valve||'Not reported'}} · Sample pump: {{health?.samplePump||'Not reported'}}</p>
-      <div *ngIf="latest as m">
-        <ng-container *ngIf="m.schemaVersion===7;else oldSpectrum"><h3>AS7341 UV-on spectral counts (F1–F8)</h3><p>Experimental data, not oil concentration.</p><p *ngFor="let ch of m.uvOn|keyvalue">{{ch.key|uppercase}}: {{ch.value}}</p><p>Quality: {{m.qualityFlags?.join(', ')||'Not reported'}}</p></ng-container>
-        <ng-template #oldSpectrum><p>Model confidence: {{m.confidence==null?'Not reported':(m.confidence|percent:'1.0-1')}}</p><p *ngFor="let ch of m.spectral|keyvalue">{{ch.key}}: {{ch.value}}</p></ng-template>
-      </div>
-      <div class="nav"><a [routerLink]="['/tabs/buoys',id,'trends']">Technical trends</a><a [routerLink]="['/tabs/buoys',id,'health']">Device diagnostics</a><a *ngIf="!d.publicMonitoring" [routerLink]="['/tabs/buoys',id,'config']">Configuration</a></div>
-    </details>
+<ion-header class="no-shadow"><ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/buoys"></ion-back-button></ion-buttons><ion-title>Buoy details</ion-title></ion-toolbar></ion-header>
+<ion-content><ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content></ion-refresher-content></ion-refresher>
+<div class="monitor-page detail-page">
+ <div *ngIf="busy&&!device" class="skeleton hero-placeholder" role="status" aria-label="Loading buoy"></div>
+ <div *ngIf="error" role="alert" class="panel"><p class="error">{{error}}</p><ion-button fill="outline" (click)="load()">Retry loading</ion-button></div>
+ <ng-container *ngIf="device as d">
+  <section class="identity-card">
+   <div class="identity-top"><div class="buoy-art"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 16a4 4 0 0 0 4 4"/></svg><span class="wave wave-one"></span><span class="wave wave-two"></span></div><div class="row-main"><p class="identity-label">{{d.publicMonitoring?'MONITORING':d.access==='OWNER'?'OWNED BUOY':d.access==='VIEWER'?'SHARED BUOY':'AVAILABLE DURING SETUP'}}</p><h1>{{d.name}}</h1><p class="identity-id">ID: {{d.id}}</p></div></div>
+   <div class="identity-bottom"><span class="connection-pill" [attr.data-online]="connectivity(d)==='Online'"><span></span>{{connectivity(d)}}</span><div class="identity-time">Last received<strong>{{d.lastSeenAt?(d.lastSeenAt|date:'MMM d, h:mm a'):'Not yet received'}}</strong></div></div>
+  </section>
+  <section class="panel oil-card">
+   <div class="section-head"><h2>Latest oil check</h2><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 16a4 4 0 0 0 4 4"/></svg></span></div>
+   <ng-container *ngIf="readingStatus(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags) as status"><div class="oil-result" [attr.data-tone]="resultTone(status)"><span class="oil-indicator" aria-hidden="true"></span><strong>{{status}}</strong></div></ng-container>
+   <p *ngIf="retestReason(latest?.qualityFlags??d.latestQualityFlags) as reason" class="reason">{{reason}}</p>
+   <p *ngIf="oilSignalLabel(latest?.oilSignal) as signal" class="muted">Experimental: {{signal}}</p>
+   <div class="reading-time"><span>Collected</span><strong>{{latest?(latest.measuredAt?(latest.measuredAt|date:'MMM d, y · h:mm:ss a'):'Unavailable'):(d.lastMeasurementAt?(d.lastMeasurementAt|date:'MMM d, y · h:mm:ss a'):'Unavailable')}}</strong></div>
+   <p class="notice" *ngIf="(latest?.schemaVersion??d.latestMeasurementSchema)===7"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Experimental oil check. Not a confirmed spill or clean-water result.</span></p>
+   <p class="muted" *ngIf="connectivity(d)!=='Online'">Last reading may be outdated.</p>
+  </section>
+  <section><div class="section-head"><h2>Device status</h2></div><div class="telemetry-grid">
+    <div class="panel telemetry"><span>Battery</span><strong>{{d.batteryPercent==null?'—':d.batteryPercent+'%'}}</strong><small>{{d.batteryPercent==null?'Not reported':'Last reported'}}</small></div>
+    <div class="panel telemetry"><span>Signal</span><strong>{{d.signalStrengthDbm==null?'—':d.signalStrengthDbm+' dBm'}}</strong><small>{{d.signalStrengthDbm==null?'Not reported':'Last reported'}}</small></div>
+  </div><p class="muted sync-note" *ngIf="updated">Synced {{updated|date:'MMM d, h:mm a'}} · Last known data</p></section>
+  <section><div class="section-head"><h2>Explore buoy</h2></div><div class="panel action-list">
+   <a [routerLink]="['/tabs/buoys',id,'history']"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div class="row-main"><strong>Reading logs</strong><p class="muted">All oil checks and timestamps</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>
+   <a [routerLink]="['/tabs/buoys',id,'trends']"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M7 14l4-5 4 3 5-7"/></svg></span><div class="row-main"><strong>Technical trends</strong><p class="muted">Spectral readings over time</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>
+   <a [routerLink]="['/tabs/buoys',id,'health']"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><div class="row-main"><strong>Device diagnostics</strong><p class="muted">Last reported hardware status</p></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>
+   <a *ngIf="!d.publicMonitoring" [routerLink]="['/tabs/buoys',id,'config']"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><div class="row-main"><strong>Configuration</strong></div><span class="chevron"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>
+  </div></section>
+  <details class="panel technical-panel"><summary>Advanced details</summary>
+   <div class="technical-body"><p class="muted">Firmware: {{d.firmwareVersion||'Not reported'}} · Model: {{d.modelVersion||'Not reported'}}</p>
+    <p *ngIf="!d.publicMonitoring" class="muted">Cleaning operation (wash pump): {{health?.washPump||'Not reported'}}</p><p *ngIf="!d.publicMonitoring" class="muted">Valve: {{health?.valve||'Not reported'}} · Sample pump: {{health?.samplePump||'Not reported'}}</p>
+    <div *ngIf="latest as m"><ng-container *ngIf="m.schemaVersion===7;else oldSpectrum"><h3>AS7341 UV-on spectral counts</h3><p class="muted">Experimental data, not oil concentration.</p><div class="spectral-grid"><div *ngFor="let ch of m.uvOn|keyvalue"><span>{{ch.key|uppercase}}</span><strong>{{ch.value}}</strong></div></div></ng-container><ng-template #oldSpectrum><p class="muted">Model confidence: {{m.confidence==null?'Not reported':(m.confidence|percent:'1.0-1')}}</p><div class="spectral-grid"><div *ngFor="let ch of m.spectral|keyvalue"><span>{{ch.key}}</span><strong>{{ch.value}}</strong></div></div></ng-template><p class="muted">Quality: {{m.qualityFlags?.join(', ')||'Not reported'}}</p></div>
+   </div>
+  </details>
+  <details class="panel manage-panel" *ngIf="d.publicMonitoring||d.access==='OWNER'"><summary>Manage buoy</summary>
     <div *ngIf="d.publicMonitoring" class="card"><h3>Remove buoy</h3><p class="hint">Stop monitoring this buoy on your account. Other users and all measurements are unaffected.</p><ion-button expand="block" fill="outline" color="danger" *ngIf="!removeConfirm" (click)="removeConfirm=true">Remove from My Buoys</ion-button><ng-container *ngIf="removeConfirm"><ion-button expand="block" color="danger" [disabled]="removing" (click)="removeBuoy()">{{removing?'Removing…':'Confirm removal'}}</ion-button><ion-button expand="block" fill="clear" [disabled]="removing" (click)="removeConfirm=false">Cancel</ion-button></ng-container></div>
     <div *ngIf="!d.publicMonitoring&&d.access==='OWNER'" class="card"><h3>Share this buoy</h3><p class="hint">Invite an existing verified account to view readings and alerts. Viewers cannot change settings or acknowledge incidents.</p><ion-input label="Verified email" label-placement="stacked" type="email" autocomplete="email" [(ngModel)]="inviteEmail"></ion-input><ion-button expand="block" fill="outline" [disabled]="inviting || !inviteEmail" (click)="invite()">{{inviting?'Inviting…':'Invite Viewer'}}</ion-button><p *ngIf="inviteMessage" role="status">{{inviteMessage}}</p></div>
     <div *ngIf="!d.publicMonitoring&&d.access==='OWNER'" class="card">
@@ -36,5 +45,7 @@
       <ion-button expand="block" fill="clear" [disabled]="transferring" (click)="cancelTransfer()">Cancel pending transfer</ion-button>
       <p *ngIf="transferMessage" role="status">{{transferMessage}}</p>
     </div>
-    </ng-container>
+
+  </details>
+ </ng-container>
 </div></ion-content>
