@@ -1,6 +1,7 @@
 import {Injectable,inject} from '@angular/core';
 import {NavigationEnd,Router} from '@angular/router';
 import {Capacitor,registerPlugin} from '@capacitor/core';
+import {App} from '@capacitor/app';
 
 interface NativeStatusBar {
  // Keep the existing bridge method compatible with older native builds.
@@ -40,6 +41,11 @@ export class AuthStatusBarService {
     if(document.visibilityState==='visible')void this.refresh(true);
    });
   }
+  // Like SeeFix Reporter, use the native foreground event for Android resume.
+  // Keep the document visibility/focus fallback for WebView transitions.
+  void App.addListener('appStateChange',({isActive})=>{
+   if(isActive)void this.refresh(true);
+  }).catch(()=>{});
   if(typeof window!=='undefined')window.addEventListener('focus',()=>{void this.refresh(true);});
   void this.refresh();
  }

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 function harness(native=true){
- const calls=[],events={},winEvents={};let onNavigation,subscriptions=0;
+ const calls=[],events={},winEvents={},appEvents={};let onNavigation,subscriptions=0;
  class Router{}
  class NavigationEnd{}
  class Element{constructor(blue){this.blue=blue;}matches(){return this.blue;}}
@@ -18,6 +18,7 @@ function harness(native=true){
   exports,document,window,Element,require:name=>{
    if(name==='@angular/core')return {Injectable:()=>x=>x,inject:()=>router};
    if(name==='@angular/router')return {Router,NavigationEnd};
+   if(name==='@capacitor/app')return {App:{addListener:async(name,fn)=>{appEvents[name]=fn;return {remove:async()=>{}};}}};
    if(name==='@capacitor/core')return {Capacitor:{isNativePlatform:()=>native},registerPlugin:()=>({setBusy:async({busy})=>{calls.push(busy);}})};
    throw Error(name);
   }
@@ -25,7 +26,7 @@ function harness(native=true){
  const service=new exports.AuthStatusBarService();
  const flush=()=>new Promise(r=>setImmediate(r));
  const navigate=async url=>{router.url=url;onNavigation(new NavigationEnd());await flush();};
- return {service,calls,events,winEvents,Element,navigate,flush,usesLight:exports.usesLightStatusSurface,subscriptions:()=>subscriptions};
+ return {service,calls,events,winEvents,appEvents,Element,navigate,flush,usesLight:exports.usesLightStatusSurface,subscriptions:()=>subscriptions};
 }
 
 test('all white monitoring headers get dark system icons; primary headers stay white',()=>{
@@ -49,6 +50,8 @@ test('navigation, full-screen modal and authentication teardown restore current 
  await h.navigate('/tabs/buoys');assert.equal(h.calls.at(-1),false);
  await h.navigate('/tabs/buoys/123456/history');assert.equal(h.calls.at(-1),true);
  const count=h.calls.length;h.winEvents.focus();await h.flush();assert.equal(h.calls.length,count+1);
+ const beforeResume=h.calls.length;h.appEvents.appStateChange({isActive:false});await h.flush();assert.equal(h.calls.length,beforeResume);
+ h.appEvents.appStateChange({isActive:true});await h.flush();assert.equal(h.calls.length,beforeResume+1);assert.equal(h.calls.at(-1),true);
  await h.navigate('/login');assert.equal(h.calls.at(-1),false);
 });
 test('browser never invokes the native status-bar plugin',async()=>{
