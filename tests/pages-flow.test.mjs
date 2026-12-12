@@ -111,7 +111,7 @@ test('buoy page searches and classification filters authoritative API items',asy
  page.onSearch('south');
  assert.equal(page.shown.length,1);
  assert.equal(page.shown[0].id,'THESIS_TEST_01');
- page.filter='NORMAL';
+ page.filter='No oil detected';
  assert.equal(page.shown.length,0);
  page.onSearch('');
  assert.equal(page.shown.length,1);

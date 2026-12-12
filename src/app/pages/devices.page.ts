@@ -1,3 +1,4 @@
+import {readingStatus} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -34,6 +35,7 @@ export class DevicesPage{
  }
  set items(value:Device[]){this.localItems=value;}
  invitations:Invitation[]=[];transfers:IncomingTransfer[]=[];
+ readonly readingStatus=readingStatus;
  term='';filter='ALL';loading=true;loadedOnce=false;error='';accepting='';
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get stale(){return this.cache.isStale('devices')||(!this.publicMonitoring&&(this.cache.isStale('invitations')||this.cache.isStale('transfers')));}
@@ -44,7 +46,7 @@ export class DevicesPage{
   const age=Date.now()-Date.parse(d.lastSeenAt);
   return Number.isFinite(age)&&age>=0&&age<60*60*1000?'Online':'Offline';
  }
- get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||d.latestClassification===this.filter))}
+ get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||readingStatus(d.latestClassification,d.latestMeasurementSchema)===this.filter))}
  get owned(){return this.shown.filter(d=>d.access==='OWNER')}
  get shared(){return this.shown.filter(d=>d.access==='VIEWER')}
  get legacy(){return this.shown.filter(d=>d.access!=='OWNER'&&d.access!=='VIEWER')}

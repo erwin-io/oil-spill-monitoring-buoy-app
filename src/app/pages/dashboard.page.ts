@@ -41,7 +41,7 @@ export class DashboardPage{
  busy=true;loadedOnce=false;refreshing=false;error='';updated='';offlineMinutes=60;
  private renderedUid:string|null=null;
  private loadingPromise?:Promise<void>;
- get online(){return this.devices.filter(d=>d.lastSeenAt&&Date.now()-Date.parse(d.lastSeenAt)<this.offlineMinutes*60000).length}
+ get online(){return this.devices.filter(d=>connectivity(d)==='Online').length}
  get oil(){return this.devices.filter(d=>d.latestClassification==='PETROLEUM').length}
  get suspicious(){return this.devices.filter(d=>['INTERFERENCE','INCONCLUSIVE'].includes(d.latestClassification??'')).length}
  get lowBattery(){return this.devices.filter(d=>d.batteryPercent!==undefined&&d.batteryPercent<20).length}
