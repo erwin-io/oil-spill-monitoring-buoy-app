@@ -82,3 +82,30 @@ test('QR v3 intent transmits private QR credential and polls claimant-scoped sta
  assert.equal(JSON.stringify(requests[0].body),JSON.stringify({qrCredential:'A'.repeat(43)}));
  assert.equal(JSON.stringify(requests).includes('claimCode'),false);
 });
+
+test('global recent feed uses V2 and manual refresh bypass header',()=>{
+ const {api,requests}=apiHarness();
+ api.recentReadingSummaries(true);
+ assert.equal(requests[0].url,'https://example.test/api/v2/readings');
+ assert.equal(requests[0].opts.params.limit,'5');
+ assert.equal(requests[0].opts.params.order,'measuredAt');
+ assert.equal(requests[0].opts.headers['X-BlueGuard-Cache-Refresh'],'true');
+});
+test('auth interceptor attaches Firebase token to both API versions but never other origins',()=>{
+ const exports={},auth={token:()=> 'test-token'};
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/app/core/auth.interceptor.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+ }).outputText,{exports,require:name=>{
+  if(name==='@angular/core')return {inject:()=>auth};
+  if(name==='./auth.service')return {AuthService:class{}};
+  if(name==='../../environments/environment')return {environment:{api:'https://example.test/api/v1'}};
+  if(name==='rxjs')return {from:value=>({pipe:fn=>fn(value)}),switchMap:fn=>fn};
+  throw Error(name);
+ }});
+ const call=url=>exports.authInterceptor({url,clone:opts=>({url,...opts})},x=>x);
+ assert.equal(call('https://example.test/api/v1/devices').setHeaders.Authorization,'Bearer test-token');
+ assert.equal(call('https://example.test/api/v2/readings').setHeaders.Authorization,'Bearer test-token');
+ assert.equal(call('https://example.test/api/v1/auth/bootstrap').setHeaders,undefined);
+ assert.equal(call('https://example.test.evil/api/v2/readings').setHeaders,undefined);
+ assert.equal(call('https://example.test/api/v20/readings').setHeaders,undefined);
+});

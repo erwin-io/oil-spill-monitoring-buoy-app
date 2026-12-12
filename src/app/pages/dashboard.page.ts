@@ -1,4 +1,4 @@
-import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,type ReadingEntry} from '../core/reading-display';
+import {readingStatus,resultTone,connectivity,alertTitle,recentReadings,compareReadingTime,oilSignalLabel,retestReason,consumerReadingEntry,type ReadingEntry} from '../core/reading-display';
 import {uiError} from '../core/ui-error';
 import {AddDeviceModalService} from '../core/add-device-modal.service';
 import {EmptyStateComponent} from './empty-state.component';
@@ -74,7 +74,7 @@ export class DashboardPage{
     this.recentBusy=!this.cache.hasSnapshot('recent-readings');this.recentError='';
     let fallback=!publicFeed;
     const recentWork=publicFeed?this.cache.ensure<ReadingEntry[]>('recent-readings',
-     ()=>firstValueFrom(this.api.recentReadingSummaries(force||this.cache.isStale('recent-readings'))),
+     async()=> (await firstValueFrom(this.api.recentReadingSummaries(force||this.cache.isStale('recent-readings')))).items.map(consumerReadingEntry),
      ()=>{this.recentBusy=false;},force).catch(e=>{
       const status=(e as {status?:number})?.status;
       if(status===404||status===422||status===503)fallback=true;

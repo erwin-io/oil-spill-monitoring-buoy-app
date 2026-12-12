@@ -255,7 +255,7 @@ test('public Home starts global recent feed in parallel and never fans out per b
  const {page}=mount('dashboard',{publicMonitoring:true,api:{
   devices:()=>{calls.push('devices');return pending.then(()=>({items:[{id:'B1',name:'One'}]}));},
   alerts:()=>{calls.push('alerts');return pending.then(()=>({items:[]}));},
-  recentReadingSummaries:()=>{calls.push('recent');return pending.then(()=>[{deviceId:'B1',deviceName:'One',reading:{measurementId:'r1'}}]);},
+  recentReadingSummaries:()=>{calls.push('recent');return pending.then(()=>({items:[{id:'r1',buoyId:'B1',buoyName:'One',result:'OIL_CHECK_RETEST',measuredAt:null,receivedAt:'2026-12-12T00:00:00Z',oilSignal:null,experimental:true}],nextCursor:null}));},
   history:()=>{throw Error('Home must not fan out histories');}
  }});
  const work=page.reload();await new Promise(r=>setImmediate(r));
