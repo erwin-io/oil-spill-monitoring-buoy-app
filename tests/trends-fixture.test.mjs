@@ -13,6 +13,10 @@ function trendsHarness(){
  }
  class ApiService {}
  class ActivatedRoute {}
+ class AuthService {}
+ class ScreenCacheService {}
+ const trendDisplay={};
+ vm.runInNewContext(ts.transpileModule(readFileSync('src/app/core/trend-display.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:trendDisplay});
  const components=Object.fromEntries(
   ['IonContent','IonHeader','IonToolbar','IonTitle','IonButtons','IonBackButton','IonSelect','IonSelectOption']
    .map(x=>[x,class{}])
@@ -29,6 +33,10 @@ function trendsHarness(){
   'chart.js':{Chart,registerables:[]},
   '@ionic/angular/standalone':components,
   '../core/api.service':{ApiService},
+  '../core/auth.service':{AuthService},
+  '../core/screen-cache.service':{ScreenCacheService},
+  '../core/ui-error':{uiError:e=>String(e)},
+  '../core/trend-display':trendDisplay,
  };
  const exports={};
  vm.runInNewContext(ts.transpileModule(readFileSync('src/app/pages/trends.page.ts','utf8'),{
@@ -59,7 +67,8 @@ test('charts map newest-first API history to ascending chronological values for 
  for(const [metric,expected] of expectations){
   page.metric=metric;page.render();
   const dataset=captured.at(-1).config.data.datasets[0].data;
-  assert.deepEqual(Array.from(dataset),expected,`metric ${metric} mapped incorrectly`);
+  assert.deepEqual(Array.from(dataset,p=>p.y),expected,`metric ${metric} mapped incorrectly`);
+  assert.deepEqual(Array.from(dataset,p=>p.x),[Date.parse('2026-10-24T01:00:00Z'),Date.parse('2026-10-24T02:00:00Z')]);
  }
  assert.equal(captured.length,5);
  assert.ok(captured.slice(0,-1).every(c=>c.destroyed),'chart redraw must destroy previous Chart.js instance');
@@ -71,9 +80,17 @@ test('chart keeps missing battery and GSM as gaps rather than inventing zeros',(
  delete page.items[0].batteryPercent;
  delete page.items[0].signalStrengthDbm;
  page.metric='batteryPercent';page.render();
- assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data),[80,null]);
+ assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data,p=>p.y),[80,null]);
  page.metric='signalStrengthDbm';page.render();
- assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data),[-70,null]);
+ assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data,p=>p.y),[-70,null]);
 });
 
-test('pilot oil-check states are not plotted as numeric oil classifications',()=>{const {page,captured}=trendsHarness();page.items=[{schemaVersion:7,classification:'OIL_CHECK_RETEST',measuredAt:null},{schemaVersion:7,classification:'OIL_CHECK_UNVERIFIED',measuredAt:null}];page.metric='classification';page.render();assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data),[null,null]);});
+test('pilot oil-check states are not plotted as numeric oil classifications',()=>{
+ const {page,captured}=trendsHarness();
+ page.items=[{schemaVersion:7,classification:'OIL_CHECK_RETEST',measuredAt:'2026-10-24T01:00:00Z'},
+ {schemaVersion:7,classification:'OIL_CHECK_UNVERIFIED',measuredAt:null}];
+ page.metric='classification';page.render();assert.equal(page.count,0);assert.equal(captured.length,0);
+ page.items.push({schemaVersion:6,classification:'PETROLEUM',measuredAt:'2026-10-24T02:00:00Z'});
+ page.render();assert.deepEqual(Array.from(captured.at(-1).config.data.datasets[0].data,p=>p.y),[null,3]);
+ assert.equal(captured.at(-1).config.data.datasets[0].showLine,false);
+});

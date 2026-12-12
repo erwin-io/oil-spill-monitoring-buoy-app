@@ -12,27 +12,27 @@ export class HistoryPage{
  readonly oilPresentation=oilPresentation;readonly qualityFlag=qualityFlag;readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  trackReading(_index:number,m:Measurement){return m.measurementId;}
  get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||oilPresentation(m.classification,m.schemaVersion,m.qualityFlags,m.oilSignal).label===this.filter)).sort(compareReadingTime);}
- async ionViewWillEnter(){
+ async ionViewWillEnter(fresh=false){
   const uid=this.auth.profile()?.uid??null;
   if(this.renderedUid!==uid){
-   this.renderedUid=uid;this.generation++;this.devices=[];this.items=[];this.cursor=null;this.updated=0;this.day='';this.filter='ALL';this.id=this.scopedId;this.renderedId='';
+   this.renderedUid=uid;this.generation++;this.devices=[];this.items=[];this.cursor=null;this.updated=0;this.day='';this.filter='ALL';this.dateOpen=false;this.id=this.scopedId;this.renderedId='';
   }
   this.error='';
-  if(this.scopedId){this.id=this.scopedId;await this.reload(false);return;}
+  if(this.scopedId){this.id=this.scopedId;await this.reload(fresh);return;}
   let initial:Promise<void>|undefined;
   try{
-   await this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices()),data=>{
+   await this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(fresh)),data=>{
     if(uid!==this.auth.profile()?.uid)return;
     this.devices=data.items;
     const next=data.items.some(d=>d.id===this.id)?this.id:data.items[0]?.id??'';
     if(next!==this.id){this.id=next;this.items=[];this.cursor=null;this.updated=0;this.generation++;}
-    if(next&&(!initial||next!==this.renderedId))initial=this.reload(false);
-   });
+    if(next&&(!initial||next!==this.renderedId))initial=this.reload(fresh);
+   },fresh);
    await initial;
   }catch(error){if(uid===this.auth.profile()?.uid){this.error=uiError(error);if([401,403].includes((error as {status?:number})?.status??0)){this.devices=[];this.items=[];this.cursor=null;this.updated=0;}}}
  }
  setDay(value:string|string[]|null|undefined){if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}/.test(value))this.day=value.slice(0,10);this.dateOpen=false;}
- async refresh(event:{target:EventTarget|null}){try{if(this.id)await this.reload(true);else await this.ionViewWillEnter();}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
+ async refresh(event:{target:EventTarget|null}){try{if(this.id)await this.reload(true);else await this.ionViewWillEnter(true);}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}
  async reload(fresh=true){
   if(!this.id){this.items=[];this.cursor=null;return;}
   const generation=++this.generation,uid=this.auth.profile()?.uid,id=this.id;

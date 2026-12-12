@@ -26,7 +26,7 @@ export class TrendsPage implements AfterViewInit,OnDestroy{
  get latest(){return this.points.filter(p=>p.y!==null).at(-1)?.y??null;}
  get minimum(){const v=this.points.flatMap(p=>p.y===null?[]:[p.y]);return v.length?Math.min(...v):null;}
  get maximum(){const v=this.points.flatMap(p=>p.y===null?[]:[p.y]);return v.length?Math.max(...v):null;}
- get formatValue(){return (v:number|null)=>v===null?'—':this.metric==='classification'?this.selected.categories?.[v]??'Unknown':this.metric==='confidence'?(v*100).toFixed(1)+'%':Number(v.toFixed(2)).toLocaleString();}
+ formatValue(v:number|null){return v===null?'—':this.metric==='classification'?this.selected.categories?.[v]??'Unknown':this.metric==='confidence'?(v*100).toFixed(1)+'%':Number(v.toFixed(2)).toLocaleString();}
  ngAfterViewInit(){this.render();}
  async ionViewWillEnter(){await this.load();}
  async refresh(event:{target:EventTarget|null}){try{await this.load(true);}finally{await (event.target as HTMLIonRefresherElement|null)?.complete();}}

@@ -22,7 +22,8 @@ export function trendPoints(items:Measurement[],metric:TrendMetric):TrendPoint[]
    if(m.schemaVersion===7)value=null;
    else {const idx=['NORMAL','INTERFERENCE','INCONCLUSIVE','PETROLEUM'].indexOf(m.classification==='PETROLEUM_OIL'?'PETROLEUM':m.classification);value=idx<0?null:idx;}
   }else if(metric==='confidence'||metric==='totalFluorescence')value=m.schemaVersion===7?null:m[metric];
-  else value=m[metric];
+  else if(metric==='batteryPercent'||metric==='signalStrengthDbm')value=m[metric];
+  else value=null;
   return [{x,y:typeof value==='number'&&Number.isFinite(value)?value:null}];
  }).sort((a,b)=>a.x-b.x);
 }

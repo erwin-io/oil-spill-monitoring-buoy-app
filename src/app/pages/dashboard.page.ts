@@ -55,7 +55,7 @@ export class DashboardPage{
  get publicMonitoring(){return this.auth.profile()?.publicMonitoring===true;}
  get recentMeasurements(){return this.devices.filter(d=>d.lastMeasurementAt||(d.publicMonitoring&&d.latestMeasurementId&&d.lastSeenAt)).sort((a,b)=>Date.parse(b.lastMeasurementAt??b.lastSeenAt??'')-Date.parse(a.lastMeasurementAt??a.lastSeenAt??'')).slice(0,5)}
  get stale(){return this.cache.isStale('devices')||this.cache.isStale('alerts')||this.cache.isStale('recent-readings');}
- async ionViewWillEnter(){this.avatarFailed=false;await this.reload();await this.push.start();}
+ async ionViewWillEnter(){await this.reload();this.avatarFailed=false;await this.push.start();}
  // Realtime lives for the authenticated session; tab switches do not reconnect.
  ionViewWillLeave():void{}
  async reload(event?:any){

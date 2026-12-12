@@ -262,3 +262,15 @@ test('public Home starts global recent feed in parallel and never fans out per b
  assert.deepEqual(calls.sort(),['alerts','devices','recent']);
  release();await work;assert.equal(page.recentReadings.length,1);
 });
+
+test('reading history pull refresh bypasses server cache and completes on success or failure',async()=>{
+ let calls=[],completed=0,fail=false;
+ const {page}=mount('history',{api:{history:(id,cursor,limit,fresh)=>{
+  calls.push(fresh);return fail?Promise.reject({status:0,message:'offline'}):Promise.resolve({items:[{measurementId:'r1'}],nextCursor:null});
+ }}});
+ await page.ionViewWillEnter();await page.refresh({target:{complete:()=>{completed++;}}});
+ assert.deepEqual(calls,[false,true]);assert.equal(completed,1);
+ fail=true;await page.refresh({target:{complete:()=>{completed++;}}});
+ assert.equal(completed,2);assert.equal(page.items.length,1);
+ page.dateOpen=true;page.setDay('2026-12-12T00:00:00');assert.equal(page.day,'2026-12-12');assert.equal(page.dateOpen,false);
+});

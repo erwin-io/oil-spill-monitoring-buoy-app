@@ -105,7 +105,7 @@ const FLAG_INFO:Record<string,{label:string;tone:string;meaning:string}>={
  SATURATED:{label:'Sensor saturated',tone:'danger',meaning:'The sensor reached its measurement limit.'}
 };
 export function qualityFlag(flag:string){
- const known=FLAG_INFO[flag];
+ const known=Object.prototype.hasOwnProperty.call(FLAG_INFO,flag)?FLAG_INFO[flag]:undefined;
  return known??{label:flag.toLowerCase().replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),tone:'neutral',meaning:'Additional device quality flag; interpretation not specified.'};
 }
 export function notificationTone(severity?:string){
