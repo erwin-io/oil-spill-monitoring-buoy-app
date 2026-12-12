@@ -28,7 +28,7 @@ export interface PairIntent {deviceId:string;intentId:string;state:PairState;exp
    throw new Error('Device listing exceeded pagination safety bound');
   })());
  }
- device(id:string):Observable<Device>{return this.http.get<Device>(`${this.url}/devices/${encodeURIComponent(id)}`)}
+ device(id:string,fresh=false):Observable<Device>{return this.http.get<Device>(`${this.url}/devices/${encodeURIComponent(id)}`,{headers:this.freshHeaders(fresh)})}
  subscribeDevice(id:string):Observable<{deviceId:string;subscribed:boolean}>{
   return this.http.put<{deviceId:string;subscribed:boolean}>(`${this.url}/devices/${encodeURIComponent(id)}/subscription`,{});
  }
@@ -53,10 +53,10 @@ export interface PairIntent {deviceId:string;intentId:string;state:PairState;exp
  acceptInvitation(id:string):Observable<{deviceId:string;access:'VIEWER'}>{return this.http.post<{deviceId:string;access:'VIEWER'}>(`${this.url}/devices/${encodeURIComponent(id)}/invitations/accept`,{})}
  inviteViewer(id:string,email:string):Observable<{deviceId:string;email:string;status:'PENDING'}>{return this.http.post<{deviceId:string;email:string;status:'PENDING'}>(`${this.url}/devices/${encodeURIComponent(id)}/invitations`,{email})}
  history(id:string,cursor?:string,limit=30,fresh=false,order:'measuredAt'|'receivedAt'='measuredAt'):Observable<Page<Measurement>>{const params:Record<string,string>={limit:String(limit),order};if(cursor)params['cursor']=cursor;return this.http.get<Page<Measurement>>(`${this.url}/devices/${encodeURIComponent(id)}/measurements`,{params,headers:this.freshHeaders(fresh)})}
- latest(id:string):Observable<Measurement>{return this.http.get<Measurement>(`${this.url}/devices/${encodeURIComponent(id)}/measurements/latest`)}
- health(id:string):Observable<Page<Health>>{return this.http.get<Page<Health>>(`${this.url}/devices/${encodeURIComponent(id)}/health`)}
+ latest(id:string,fresh=false):Observable<Measurement>{return this.http.get<Measurement>(`${this.url}/devices/${encodeURIComponent(id)}/measurements/latest`,{headers:this.freshHeaders(fresh)})}
+ health(id:string,fresh=false):Observable<Page<Health>>{return this.http.get<Page<Health>>(`${this.url}/devices/${encodeURIComponent(id)}/health`,{headers:this.freshHeaders(fresh)})}
  alerts(cursor?:string,status?:string,fresh=false):Observable<Page<Alert>>{const params:Record<string,string>={limit:'30'};if(cursor)params['cursor']=cursor;if(status)params['status']=status;return this.http.get<Page<Alert>>(`${this.url}/alerts`,{params,headers:this.freshHeaders(fresh)})}
- alert(id:string):Observable<Alert>{return this.http.get<Alert>(`${this.url}/alerts/${encodeURIComponent(id)}`)}
+ alert(id:string,fresh=false):Observable<Alert>{return this.http.get<Alert>(`${this.url}/alerts/${encodeURIComponent(id)}`,{headers:this.freshHeaders(fresh)})}
  markAllRead():Observable<{readAt:string;deviceCount:number}>{return this.http.post<{readAt:string;deviceCount:number}>(`${this.url}/notifications/read-all`,{})}
  markRead(id:string):Observable<{alertId:string;unread:boolean}>{return this.http.post<{alertId:string;unread:boolean}>(`${this.url}/alerts/${encodeURIComponent(id)}/read`,{})}
  acknowledge(id:string):Observable<unknown>{return this.http.patch(`${this.url}/alerts/${encodeURIComponent(id)}/acknowledge`,{})}

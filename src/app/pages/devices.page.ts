@@ -66,8 +66,9 @@ export class DevicesPage{
    try{
     if(this.publicMonitoring){this.invitations=[];this.transfers=[];}
     await Promise.all([
-     this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),data=>{
+     this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),(data,fromDisk)=>{
       if(uid!==this.auth.profile()?.uid)return;
+      if(fromDisk)event?.target?.complete();
       this.items=data.items;this.loadedOnce=true;this.loading=false;
      },force),
      ...(!this.publicMonitoring?[
@@ -80,7 +81,7 @@ export class DevicesPage{
      ]:[])
     ]);
     this.cache.connectRealtime();
-   }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}
+   }catch(e){if(uid===this.auth.profile()?.uid){if([401,403].includes((e as {status?:number})?.status??0)){this.items=[];this.invitations=[];this.transfers=[];}this.error=uiError(e);}}
    finally{this.loading=false;this.loadingPromise=undefined;event?.target?.complete();}
   })();
   this.loadingPromise=task;await task;

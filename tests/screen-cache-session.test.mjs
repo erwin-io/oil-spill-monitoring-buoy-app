@@ -37,17 +37,17 @@ function harness(publicMonitoring=false){
   render:fn=>{rendering=true;try{return fn()}finally{rendering=false}},
   stats:()=>({connections,disconnects,apiCalls}),handlers};
 }
-test('first session load fetches once and zero additional GET on tab reentry, including empty data',async()=>{
+test('page reentry shows saved data and quietly revalidates even empty results',async()=>{
  const h=harness();let fetches=0,updates=0;
  const fetch=async()=>{fetches++;return {items:[]}};
  await h.cache.ensure('devices',fetch,()=>{updates++});
  await h.cache.ensure('devices',fetch,()=>{updates++});
- assert.equal(fetches,1);
- assert.equal(updates,2);
+ assert.equal(fetches,2);
+ assert.equal(updates,3);
  assert.deepEqual(JSON.parse(JSON.stringify(h.cache.peek('devices'))),{items:[]});
  assert.equal(h.stats().connections,1);
  await h.cache.ensure('devices',fetch,()=>{updates++},true);
- assert.equal(fetches,2,'Only user forced refresh contacts the API again');
+ assert.equal(fetches,3,'Explicit refresh also revalidates');
  assert.equal(h.stats().connections,1,'Refreshing unchanged device IDs does not reconnect');
 });
 test('parallel Overview/Buoys/Notifications resource requests coalesce across screens',async()=>{
@@ -156,4 +156,43 @@ test('public monitoring refreshes the shared device list once per coalesced even
  assert.equal(h.stats().apiCalls,1);
  assert.equal(h.cache.peek('devices').items[0].id,'live-buoy');
  assert.equal(h.cache.isStale('devices'),false);
+});
+
+test('disk hydration and network start together; late disk cannot replace fresh data',async()=>{
+ const h=harness(),disk=deferred(),network=deferred(),seen=[];let started=false;
+ h.cache.read=()=>disk.promise;
+ const work=h.cache.ensure('history:b1:first',()=>{started=true;return network.promise},(v,fromDisk)=>seen.push([v.items[0],fromDisk]));
+ assert.equal(started,true);
+ disk.resolve({uid:'alice',key:'alice|history:b1:first',schema:1,storedAt:Date.now(),data:{items:['saved']}});
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(seen,[['saved',true]]);
+ network.resolve({items:['fresh']});await work;
+ assert.deepEqual(seen,[['saved',true],['fresh',false]]);
+ const h2=harness(),late=deferred(),updates=[];
+ h2.cache.read=()=>late.promise;
+ const second=h2.cache.ensure('device-detail:b1',async()=>({name:'new'}),v=>updates.push(v.name));
+ await new Promise(r=>setImmediate(r));assert.deepEqual(updates,['new']);
+ late.resolve({uid:'alice',key:'alice|device-detail:b1',schema:1,storedAt:Date.now(),data:{name:'old'}});await second;
+ assert.deepEqual(updates,['new']);
+});
+test('transient failures retain cached history; access denial evicts device snapshots',async()=>{
+ const h=harness();
+ await h.cache.fetch('history:b1:first',async()=>({items:['saved']}));
+ await assert.rejects(h.cache.ensure('history:b1:first',async()=>{throw {status:0}},()=>{}));
+ assert.equal(h.cache.peek('history:b1:first').items[0],'saved');
+ await assert.rejects(h.cache.ensure('history:b1:first',async()=>{throw {status:403}},()=>{}));
+ assert.equal(h.cache.peek('history:b1:first'),undefined);
+});
+test('removed buoy and previous session cannot restore pending snapshots',async()=>{
+ const h=harness(),gate=deferred();
+ await h.cache.fetch('devices',async()=>({items:[{id:'b1'}]}));
+ await h.cache.fetch('history:b1:first',async()=>({items:['saved']}));
+ const pending=h.cache.fetch('history:b1:first',()=>gate.promise,true);
+ await h.cache.fetch('devices',async()=>({items:[]}),true);
+ gate.resolve({items:['stale']});await assert.rejects(pending);
+ assert.equal(h.cache.peek('history:b1:first'),undefined);
+ const h2=harness(),g=deferred();
+ const old=h2.cache.fetch('device-detail:b1',()=>g.promise);
+ await h2.cache.clearOnLogout();g.resolve({name:'old'});
+ await assert.rejects(old);assert.equal(h2.cache.peek('device-detail:b1'),undefined);
 });

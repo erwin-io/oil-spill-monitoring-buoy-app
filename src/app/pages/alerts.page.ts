@@ -43,8 +43,9 @@ export class AlertsPage{
   const task=(async()=>{
    try{
     await Promise.all([
-     this.cache.ensure<Page<Alert>>('alerts',()=>firstValueFrom(this.api.alerts(undefined,undefined,force)),page=>{
+     this.cache.ensure<Page<Alert>>('alerts',()=>firstValueFrom(this.api.alerts(undefined,undefined,force)),(page,fromDisk)=>{
       if(uid!==this.auth.profile()?.uid)return;
+      if(fromDisk)event?.target?.complete();
       this.items=page.items;this.cursor=page.nextCursor;this.openCount=page.openCount??0;
       this.unreadCount=page.unreadCount??0;this.loadedOnce=true;this.loading=false;
      },force),
@@ -55,7 +56,7 @@ export class AlertsPage{
      },force)
     ]);
     this.cache.connectRealtime();
-   }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}
+   }catch(e){if(uid===this.auth.profile()?.uid){if([401,403].includes((e as {status?:number})?.status??0)){this.items=[];this.cursor=null;this.openCount=0;this.unreadCount=0;}this.error=uiError(e);}}
    finally{this.loading=false;this.loadingPromise=undefined;event?.target?.complete();}
   })();
   this.loadingPromise=task;await task;

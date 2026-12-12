@@ -2,38 +2,68 @@ import {uiError} from '../core/ui-error';
 import {readingStatus,resultTone,localDay,compareReadingTime,oilSignalLabel,retestReason} from '../core/reading-display';
 import {Component,inject} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute} from '@angular/router';import {firstValueFrom} from 'rxjs';
 import {IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton} from '@ionic/angular/standalone';
-import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {Device,Measurement} from '../core/models';
+import {ApiService} from '../core/api.service';import {AuthService} from '../core/auth.service';import {ScreenCacheService} from '../core/screen-cache.service';import {Device,Measurement,Page} from '../core/models';
 @Component({standalone:true,imports:[CommonModule,FormsModule,IonContent,IonHeader,IonToolbar,IonTitle,IonButtons,IonBackButton,IonButton],templateUrl:'./history.page.html',styleUrls:['./history.page.scss']})
 export class HistoryPage{
- private api=inject(ApiService);private auth=inject(AuthService);private route=inject(ActivatedRoute);
+ private api=inject(ApiService);private auth=inject(AuthService);private route=inject(ActivatedRoute);private cache=inject(ScreenCacheService);
  readonly scopedId=this.route.snapshot.paramMap.get('id')??'';id=this.scopedId;
- devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';
- private generation=0;
+ devices:Device[]=[];items:Measurement[]=[];cursor:string|null=null;busy=false;error='';day='';filter='ALL';updated=0;
+ private generation=0;private renderedUid:string|null=null;private renderedId='';
  readonly readingStatus=readingStatus;readonly resultTone=resultTone;readonly oilSignalLabel=oilSignalLabel;readonly retestReason=retestReason;
  get shown(){return this.items.filter(m=>(!this.day||localDay(m.measuredAt)===this.day)&&(this.filter==='ALL'||readingStatus(m.classification,m.schemaVersion,m.qualityFlags)===this.filter)).sort(compareReadingTime);}
  async ionViewWillEnter(){
-  this.devices=[];this.items=[];this.cursor=null;this.error='';this.day='';this.filter='ALL';this.id=this.scopedId;
-  if(!this.scopedId){
-   const uid=this.auth.profile()?.uid;this.busy=true;
-   try{const page=await firstValueFrom(this.api.devices());if(uid!==this.auth.profile()?.uid)return;this.devices=page.items;this.id=this.devices[0]?.id??'';}
-   catch(e){this.error=uiError(e);return;}finally{this.busy=false;}
+  const uid=this.auth.profile()?.uid??null;
+  if(this.renderedUid!==uid){
+   this.renderedUid=uid;this.generation++;this.devices=[];this.items=[];this.cursor=null;this.updated=0;this.day='';this.filter='ALL';this.id=this.scopedId;this.renderedId='';
   }
-  await this.reload(false);
+  this.error='';
+  if(this.scopedId){this.id=this.scopedId;await this.reload(false);return;}
+  let initial:Promise<void>|undefined;
+  try{
+   await this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices()),data=>{
+    if(uid!==this.auth.profile()?.uid)return;
+    this.devices=data.items;
+    const next=data.items.some(d=>d.id===this.id)?this.id:data.items[0]?.id??'';
+    if(next!==this.id){this.id=next;this.items=[];this.cursor=null;this.updated=0;this.generation++;}
+    if(next&&(!initial||next!==this.renderedId))initial=this.reload(false);
+   });
+   await initial;
+  }catch(error){if(uid===this.auth.profile()?.uid){this.error=uiError(error);if([401,403].includes((error as {status?:number})?.status??0)){this.devices=[];this.items=[];this.cursor=null;this.updated=0;}}}
  }
- async reload(fresh=true){++this.generation;this.items=[];this.cursor=null;this.busy=false;await this.more(fresh);}
- async choose(id:string){if(!this.devices.some(d=>d.id===id))return;this.id=id;await this.reload();}
- async more(fresh=false){
-  if(this.busy||!this.id)return;
-  const generation=this.generation,uid=this.auth.profile()?.uid,id=this.id;
+ async reload(fresh=true){
+  if(!this.id){this.items=[];this.cursor=null;return;}
+  const generation=++this.generation,uid=this.auth.profile()?.uid,id=this.id;
+  if(this.renderedId!==id){this.items=[];this.cursor=null;this.updated=0;this.renderedId=id;}
+  const key=`history:${id}:first` as const;
   this.busy=true;this.error='';
   try{
-   const page=await firstValueFrom(this.api.history(id,this.cursor??undefined,30,fresh,'measuredAt'));
-   if(generation!==this.generation||uid!==this.auth.profile()?.uid||id!==this.id)return;
-   const seen=new Set(this.items.map(m=>m.measurementId));
-   this.items=[...this.items,...page.items.filter(m=>{if(seen.has(m.measurementId))return false;seen.add(m.measurementId);return true;})];
-   if(page.nextCursor&&page.nextCursor===this.cursor){this.cursor=null;throw Error('Reading history cursor repeated');}
-   this.cursor=page.nextCursor;
-  }catch(e){if(generation===this.generation&&uid===this.auth.profile()?.uid)this.error=uiError(e);}
+   await this.cache.ensure<Page<Measurement>>(key,()=>firstValueFrom(this.api.history(id,undefined,30,fresh,'measuredAt')),page=>{
+    if(generation!==this.generation||uid!==this.auth.profile()?.uid||id!==this.id)return;
+    this.items=page.items;this.cursor=page.nextCursor;this.updated=this.cache.lastUpdated(key)??Date.now();
+   },fresh);
+  }catch(error){this.failed(error,generation,uid);}
   finally{if(generation===this.generation)this.busy=false;}
+ }
+ async choose(id:string){if(!this.devices.some(d=>d.id===id))return;this.id=id;await this.reload();}
+ async more(fresh=false){
+  if(this.busy||!this.id||!this.cursor)return;
+  const generation=this.generation,uid=this.auth.profile()?.uid,id=this.id,cursor=this.cursor;
+  const key=`history:${id}:after:${cursor}` as const,base=[...this.items];
+  this.busy=true;this.error='';
+  try{
+   await this.cache.ensure<Page<Measurement>>(key,()=>firstValueFrom(this.api.history(id,cursor,30,fresh,'measuredAt')),page=>{
+    if(generation!==this.generation||uid!==this.auth.profile()?.uid||id!==this.id)return;
+    const seen=new Set(base.map(m=>m.measurementId));
+    this.items=[...base,...page.items.filter(m=>{if(seen.has(m.measurementId))return false;seen.add(m.measurementId);return true;})];
+    if(page.nextCursor&&page.nextCursor===cursor){this.cursor=null;throw Error('Reading history cursor repeated');}
+    this.cursor=page.nextCursor;this.updated=this.cache.lastUpdated(key)??Date.now();
+   },fresh);
+  }catch(error){this.failed(error,generation,uid);}
+  finally{if(generation===this.generation)this.busy=false;}
+ }
+ private failed(error:unknown,generation:number,uid:string|undefined){
+  if(generation!==this.generation||uid!==this.auth.profile()?.uid)return;
+  if([401,403,404].includes((error as {status?:number})?.status??0)){this.items=[];this.cursor=null;this.updated=0;}
+  this.error=uiError(error);
  }
 }

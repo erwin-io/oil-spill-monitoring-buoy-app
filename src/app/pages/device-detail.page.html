@@ -1,7 +1,7 @@
 <ion-header class="no-shadow"><ion-toolbar color="primary"><ion-buttons slot="start"><ion-back-button defaultHref="/tabs/buoys"></ion-back-button></ion-buttons><ion-title>Buoy detail</ion-title></ion-toolbar></ion-header>
 <ion-content><ion-refresher slot="fixed" (ionRefresh)="load($event)"><ion-refresher-content></ion-refresher-content></ion-refresher><div class="page">
   <p *ngIf="busy">Loading device...</p><div *ngIf="error" role="alert"><p class="error">{{error}}</p><ion-button expand="block" fill="outline" (click)="load()">Retry loading</ion-button></div>
-  <ng-container *ngIf="device as d"><h2>{{d.name}}</h2><p class="hint">{{d.id}} · {{d.publicMonitoring?'Monitoring':d.access==='OWNER'?'Owned':d.access==='VIEWER'?'Shared with you':'Available during setup'}}</p>
+  <ng-container *ngIf="device as d"><p class="hint" *ngIf="updated">Last synced: {{updated|date:'medium'}} · Saved readings may be outdated.</p><h2>{{d.name}}</h2><p class="hint">{{d.id}} · {{d.publicMonitoring?'Monitoring':d.access==='OWNER'?'Owned':d.access==='VIEWER'?'Shared with you':'Available during setup'}}</p>
     <div class="card status-card">
       <div class="row"><strong>Connection</strong><span>{{connectivity(d)}}</span></div>
       <p class="hint">Last received: {{d.lastSeenAt?(d.lastSeenAt|date:'medium'):'Not yet received'}}</p>

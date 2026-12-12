@@ -23,7 +23,7 @@ import {Component,inject} from '@angular/core';import {CommonModule} from '@angu
   this.error='';
   const key=`alert:${this.id}` as const;
   try{
-   await this.cache.ensure<Alert>(key,()=>firstValueFrom(this.api.alert(this.id)),data=>{
+   await this.cache.ensure<Alert>(key,()=>firstValueFrom(this.api.alert(this.id,force)),data=>{
     if(uid!==this.auth.profile()?.uid)return;
     this.alert=data;this.loadedDetailOnce=true;
     const deviceList=this.cache.peek<{items:Device[]}>('devices');
@@ -44,7 +44,7 @@ import {Component,inject} from '@angular/core';import {CommonModule} from '@angu
     try{await firstValueFrom(this.api.markRead(this.id));this.cache.markStale(['alerts']);}
     catch{this.readMarked=false;}
    }
-  }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}
+  }catch(e){if(uid===this.auth.profile()?.uid){if([401,403,404].includes((e as {status?:number})?.status??0)){this.alert=undefined;this.access='';}this.error=uiError(e);}}
  }
  private readMarked=false;
  async ack(){

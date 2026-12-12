@@ -7,7 +7,7 @@ import type {Device} from './models';
 
 // Only these read-only screen snapshots are persisted, never JWTs, passwords,
 // device upload keys, claim codes, or Firebase email action credentials.
-export type ScreenKey='recent-readings'|'devices'|'alerts'|'invitations'|'transfers'|`alert:${string}`|`alert-access:${string}`;
+export type ScreenKey='recent-readings'|'devices'|'alerts'|'invitations'|'transfers'|`alert:${string}`|`alert-access:${string}`|`device-detail:${string}`|`history:${string}:${string}`;
 interface Snapshot<T=unknown>{
  key:string;
  uid:string;
@@ -39,6 +39,9 @@ export class ScreenCacheService{
  private api=inject(ApiService);
  private database?:Promise<IDBDatabase|null>;
  private currentUid:string|null=null;
+ private generation=0;
+ private keyVersions=new Map<ScreenKey,number>();
+ private membership:Set<string>|undefined;
  private entries=new Map<ScreenKey,Snapshot>();
  private loaded=new Set<ScreenKey>();
  private pending=new Map<ScreenKey,Promise<unknown>>();
@@ -82,6 +85,7 @@ export class ScreenCacheService{
   return uid&&uid===this.currentUid?uid:null;
  }
  private clearMemory(){
+  this.generation++;this.keyVersions.clear();this.membership=undefined;
   this.entries.clear();this.loaded.clear();this.pending.clear();
   this.hydratePending.clear();this.stale.clear();
   this.subscribedIds='';this.subscribedUid=null;
@@ -106,6 +110,52 @@ export class ScreenCacheService{
   return this.database;
  }
  private storageKey(uid:string,key:ScreenKey){return uid+'|'+key;}
+ private deviceOf(key:ScreenKey):string|undefined{
+  if(key.startsWith('device-detail:'))return key.slice('device-detail:'.length);
+  if(key.startsWith('history:'))return key.split(':')[1];
+  return undefined;
+ }
+ private scopeAllowed(key:ScreenKey):boolean{
+  const id=this.deviceOf(key);return !id||!this.membership||this.membership.has(id);
+ }
+ private valid(uid:string,generation:number,key:ScreenKey,version:number):boolean{
+  return this.identity()===uid&&this.generation===generation&&(this.keyVersions.get(key)??0)===version;
+ }
+ private denied(error:unknown):boolean{
+  const status=(error as {status?:number}|null)?.status;
+  return status===401||status===403||status===404;
+ }
+ private forget(key:ScreenKey){
+  this.keyVersions.set(key,(this.keyVersions.get(key)??0)+1);
+  this.entries.delete(key);this.loaded.delete(key);this.pending.delete(key);this.hydratePending.delete(key);this.stale.delete(key);this.emit();
+ }
+ private async deleteStored(uid:string,match:(key:string)=>boolean):Promise<void>{
+  try{
+   await Promise.allSettled([...this.writes]);
+   const db=await this.db();if(!db)return;
+   const keys=await transactionResult(db.transaction(STORE,'readonly').objectStore(STORE).getAllKeys());
+   const tx=db.transaction(STORE,'readwrite');
+   const prefix=uid+'|';
+   for(const key of keys)if(typeof key==='string'&&key.startsWith(prefix)&&match(key.slice(prefix.length)))tx.objectStore(STORE).delete(key);
+   await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  }catch{/* best-effort storage */}
+ }
+ async forgetDevice(id:string):Promise<void>{
+  const uid=this.identity();if(!uid)return;
+  const matches=(key:string)=>key==='device-detail:'+id||key.startsWith('history:'+id+':');
+  for(const key of new Set([...this.entries.keys(),...this.pending.keys(),...this.hydratePending.keys()]))if(matches(key))this.forget(key);
+  if(this.membership)this.membership.delete(id);
+  await this.deleteStored(uid,matches);
+ }
+ private reconcileMembership(uid:string,value:unknown){
+  const items=(value as {items?:{id:string}[]})?.items;
+  if(!Array.isArray(items))return;
+  const next=new Set(items.map(d=>d.id));this.membership=next;
+  for(const key of new Set([...this.entries.keys(),...this.pending.keys(),...this.hydratePending.keys()])){
+   const id=this.deviceOf(key);if(id&&!next.has(id))this.forget(key);
+  }
+  void this.deleteStored(uid,key=>{const id=this.deviceOf(key as ScreenKey);return Boolean(id&&!next.has(id));});
+ }
  private async read<T>(uid:string,key:ScreenKey):Promise<Snapshot<T>|undefined>{
   try{
    const db=await this.db();if(!db)return;
@@ -163,13 +213,13 @@ export class ScreenCacheService{
  }
  peek<T>(key:ScreenKey):T|undefined{
   const uid=this.readableUid();
-  if(!uid)return;
+  if(!uid||!this.scopeAllowed(key))return;
   const entry=this.entries.get(key);
   return entry?.uid===uid?entry.data as T:undefined;
  }
  hasSnapshot(key:ScreenKey):boolean{
   const uid=this.readableUid();
-  return Boolean(uid&&this.entries.get(key)?.uid===uid);
+  return Boolean(uid&&this.scopeAllowed(key)&&this.entries.get(key)?.uid===uid);
  }
  isStale(key:ScreenKey):boolean{
   // Reading a signal is safe inside a template; writing one is not.
@@ -187,17 +237,18 @@ export class ScreenCacheService{
  }
  async hydrate<T>(key:ScreenKey):Promise<T|undefined>{
   const uid=this.identity();
-  if(!uid)return;
+  if(!uid||!this.scopeAllowed(key))return;
   if(this.entries.has(key))return this.peek<T>(key);
+  const generation=this.generation,version=this.keyVersions.get(key)??0;
   const existing=this.hydratePending.get(key);
   if(existing)return existing as Promise<T|undefined>;
   const work=(async()=>{
    const row=await this.read<T>(uid,key);
-   if(uid===this.identity()&&row&&!this.entries.has(key)){
+   if(this.valid(uid,generation,key,version)&&this.scopeAllowed(key)&&row&&!this.entries.has(key)){
     this.entries.set(key,row);this.emit();
     if(key==='devices')this.connectRealtime();
    }
-   return uid===this.identity()?this.peek<T>(key):undefined;
+   return this.valid(uid,generation,key,version)?this.peek<T>(key):undefined;
   })();
   this.hydratePending.set(key,work);
   try{return await work;}finally{
@@ -215,9 +266,18 @@ export class ScreenCacheService{
   }
   if(!force&&this.loaded.has(key)&&this.entries.has(key))
    return this.entries.get(key)!.data as T;
+  const generation=this.generation,version=this.keyVersions.get(key)??0;
   const task=(async()=>{
-   const value=await loader();
-   if(uid!==this.identity())throw new Error('Account changed during loading');
+   let value:T;
+   try{value=await loader();}catch(error){
+    if(this.valid(uid,generation,key,version)&&this.denied(error)){
+     const id=this.deviceOf(key);
+     if(id){await this.forgetDevice(id);}
+     else{this.forget(key);await this.deleteStored(uid,k=>k===key);}
+    }
+    throw error;
+   }
+   if(!this.valid(uid,generation,key,version))throw new Error('Account or access changed during loading');
    const row:Snapshot<T>={key:this.storageKey(uid,key),uid,schema:SCHEMA,
     storedAt:Date.now(),data:value};
    this.entries.set(key,row);
@@ -227,7 +287,7 @@ export class ScreenCacheService{
    const write=this.save(row);
    this.writes.add(write);
    void write.finally(()=>this.writes.delete(write));
-   if(key==='devices')this.connectRealtime();
+   if(key==='devices'){this.reconcileMembership(uid,value);this.connectRealtime();}
    return value;
   })();
   this.pending.set(key,task);
@@ -239,16 +299,24 @@ export class ScreenCacheService{
   onData:(data:T,fromDisk:boolean)=>void,force=false):Promise<void>{
   const uid=this.identity();
   if(!uid)throw new Error('Sign in required');
-  const snapshot=await this.hydrate<T>(key);
-  if(uid!==this.identity())return;
-  if(snapshot!==undefined)onData(snapshot,true);
-  if(!force&&this.loaded.has(key))return;
-  const fresh=await this.fetch(key,loader,force);
-  if(uid===this.identity())onData(fresh,false);
+  const generation=this.generation,version=this.keyVersions.get(key)??0;
+  // Start disk and network concurrently. The first available snapshot paints;
+  // a late IndexedDB read must never replace a fresher network result.
+  let deliveredFresh=false;
+  const disk=this.hydrate<T>(key).then(snapshot=>{
+   if(!deliveredFresh&&snapshot!==undefined&&this.valid(uid,generation,key,version))onData(snapshot,true);
+  });
+  // Every page entry revalidates, while overlapping requests still coalesce.
+  // force controls the caller's API bypass header, not local visibility.
+  const network=this.fetch(key,loader,true).then(fresh=>{
+   if(this.valid(uid,generation,key,version)){deliveredFresh=true;onData(fresh,false);}
+  });
+  await Promise.all([disk,network]);
  }
  markStale(keys:ScreenKey[]=['devices','alerts','invitations','transfers','recent-readings']){
   if(!this.identity())return;
   keys.forEach(k=>this.stale.add(k));
+  for(const key of this.entries.keys())if(this.deviceOf(key))this.stale.add(key);
   this.emit();
  }
  // One Pusher session per user/device membership. Switching Ionic tabs never
@@ -284,6 +352,7 @@ export class ScreenCacheService{
   const row:Snapshot<T>={key:this.storageKey(uid,key),uid,
    schema:SCHEMA,storedAt:Date.now(),data};
   this.entries.set(key,row);this.loaded.add(key);this.emit();
+  if(key==='devices')this.reconcileMembership(uid,data);
   const write=this.save(row);this.writes.add(write);
   try{await write;}finally{this.writes.delete(write);}
  }

@@ -10,15 +10,13 @@ function mount(pageName,{api={},role='VIEWER'}={}){
  const push={start:async()=>{}};
  const cached=new Map(),loaded=new Set();
  const cache={
-  peek:key=>cached.get(key),hasSnapshot:key=>cached.has(key),
+  peek:key=>cached.get(key),hasSnapshot:key=>cached.has(key),hydrate:async key=>cached.get(key),forgetDevice:async()=>{},
   needsNetwork:key=>!loaded.has(key),isStale:()=>false,
   lastUpdated:()=>Date.now(),markStale:()=>{},
   connectRealtime:()=>{realtime.connect((cached.get('devices')?.items??[]).map(x=>x.id),()=>{})},
   ensure:async(key,loader,onData,force=false)=>{
    if(cached.has(key))onData(cached.get(key),true);
-   if(force||!loaded.has(key)){
-    const result=await loader();cached.set(key,result);loaded.add(key);onData(result,false);
-   }
+   const result=await loader();cached.set(key,result);loaded.add(key);onData(result,false);
   },
   fetch:async(key,loader,force=false)=>{
    if(!force&&loaded.has(key))return cached.get(key);

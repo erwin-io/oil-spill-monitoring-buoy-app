@@ -3,7 +3,6 @@
   <h2 class="top-title">Monitoring overview</h2>
   <p class="hint">Stay informed about the waters you monitor.</p>
   <p *ngIf="busy">Loading your buoys...</p>
-  <p class="hint" *ngIf="refreshing&&!busy" role="status">Syncing monitoring data…</p>
   <p class="hint" *ngIf="stale&&!refreshing" role="status">New monitoring data available. Pull down to refresh.</p>
   <div *ngIf="error" role="alert" class="card"><p class="error">{{error}}</p><ion-button expand="block" fill="outline" [disabled]="busy" (click)="reload()">Retry loading</ion-button></div>
   <div *ngIf="!busy&&!error&&!devices.length" class="blueguard-empty-layout" role="status">

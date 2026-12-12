@@ -60,15 +60,16 @@ export class DashboardPage{
   if(this.loadingPromise){await this.loadingPromise;event?.target?.complete();return;}
   const force=Boolean(event);
   const snapshot= this.cache.hasSnapshot('devices')&&this.cache.hasSnapshot('alerts');
-  const needNetwork=force||this.cache.needsNetwork('devices')||this.cache.needsNetwork('alerts');
   this.busy=!snapshot&&!this.loadedOnce;
-  this.refreshing=needNetwork&&(snapshot||this.loadedOnce);
+  this.refreshing=false;
   this.error='';
   const task=(async()=>{
    try{
     await Promise.all([
-     this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),data=>{
+     this.cache.hydrate<ReadingEntry[]>('recent-readings'),
+     this.cache.ensure<{items:Device[]}>('devices',()=>firstValueFrom(this.api.devices(force)),(data,fromDisk)=>{
       if(uid!==this.auth.profile()?.uid)return;
+      if(fromDisk)event?.target?.complete();
       this.devices=data.items;this.loadedOnce=true;this.busy=false;
       this.updated=new Date(this.cache.lastUpdated('devices')??Date.now()).toISOString();
      },force),
@@ -79,16 +80,16 @@ export class DashboardPage{
     ]);
     this.cache.connectRealtime();
     if(this.devices.length){
-     this.recentBusy=true;this.recentError='';
-     const fresh=force||this.cache.isStale('recent-readings')||!this.cache.hasSnapshot('recent-readings');
+     this.recentBusy=!this.cache.hasSnapshot('recent-readings');this.recentError='';
+     const fresh=force||this.cache.isStale('recent-readings');
      const devices=[...this.devices];
      try{await this.cache.fetch<ReadingEntry[]>('recent-readings',async()=>{
       const rows=await recentReadings(devices,async id=>(await firstValueFrom(this.api.history(id,undefined,5,fresh,'measuredAt'))).items,false);
       if(uid!==this.auth.profile()?.uid||devices.map(d=>d.id).sort().join('|')!==this.devices.map(d=>d.id).sort().join('|'))throw Error('Buoy list changed while loading readings');
       return rows;
-     },fresh);}catch(e){if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);}finally{this.recentBusy=false;}
+     },true);}catch(e){if(uid===this.auth.profile()?.uid)this.recentError=uiError(e);}finally{this.recentBusy=false;}
     }
-   }catch(e){if(uid===this.auth.profile()?.uid)this.error=uiError(e);}
+   }catch(e){if(uid===this.auth.profile()?.uid){if([401,403].includes((e as {status?:number})?.status??0)){this.devices=[];this.alerts=[];}this.error=uiError(e);}}
    finally{this.busy=false;this.refreshing=false;this.loadingPromise=undefined;event?.target?.complete();}
   })();
   this.loadingPromise=task;
