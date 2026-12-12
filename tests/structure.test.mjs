@@ -89,7 +89,7 @@ test('Auth forms are flat; verification waiting deliberately uses a centered ill
   assert.ok(stylesheet.includes('ion-input, ion-textarea, ion-select'));
 });
 
-test('SEEFIX-matched 2px/10px global controls, no-shadow auth, blue toolbars', () => {
+test('Global outlined controls, no-shadow auth, and intentional monitoring toolbar variants', () => {
   const styles = read('src/styles.scss');
   const theme = read('src/theme/variables.scss');
   const auth = read('src/app/pages/login.page.scss');
@@ -100,7 +100,8 @@ test('SEEFIX-matched 2px/10px global controls, no-shadow auth, blue toolbars', (
   for (const name of ['dashboard', 'devices', 'alerts', 'profile', 'config']) {
     const html = read('src/app/pages/' + name + '.page.html');
     assert.ok(html.includes('class="no-shadow"'), name + ' toolbar should not cast shadow');
-    assert.ok(html.includes('<ion-toolbar color="primary">'), name + ' needs primary toolbar');
+    if(name==='dashboard')assert.ok(html.includes('<ion-toolbar><ion-title>BlueGuard Buoy</ion-title>'),'Home uses the new white branded header');
+    else assert.ok(html.includes('<ion-toolbar color="primary">'), name + ' needs primary toolbar');
   }
 });
 
@@ -143,7 +144,7 @@ test('Only the correct product name appears in user-facing mobile source', () =>
     'src/index.html', 'capacitor.config.ts'];
   for(const path of files) assert.ok(!/BlueWatch/i.test(read(path)), path);
   assert.ok(read('src/app/pages/login.page.html').includes('BlueGuard Buoy'));
-  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>Home</ion-title>'));
+  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>BlueGuard Buoy</ion-title>'));
   assert.ok(read('capacitor.config.ts').includes('appName: "BlueGuard Buoy"'));
 });
 

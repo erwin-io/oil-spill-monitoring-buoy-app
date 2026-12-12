@@ -11,12 +11,13 @@
   <div class="active-filter" *ngIf="day||filter!=='ALL'"><span *ngIf="day">{{day|date:'MMM d, y'}}</span><span *ngIf="filter!=='ALL'">{{filter}}</span></div>
   <p class="muted" *ngIf="cursor&&(day||filter!=='ALL')">Filters apply to loaded readings. Load more to search earlier records.</p>
  </section>
- <div class="section-head log-head"><h2>Readings <span class="loaded-count">{{shown.length}} loaded</span></h2><span class="muted" *ngIf="updated">Synced {{updated|date:'h:mm a'}}</span></div>
+ <div class="section-head log-head"><h2>Readings <span class="loaded-count">{{shown.length}} loaded</span></h2><span class="muted" *ngIf="updated">Synced {{updated|date:'MMM d, h:mm a'}}</span></div>
  <div *ngIf="error" role="alert" class="panel"><p class="error">{{error}}</p><ion-button fill="outline" [disabled]="busy" (click)="!scopedId&&!id?ionViewWillEnter():reload()">Retry loading</ion-button></div>
  <div class="log-list">
   <article *ngFor="let m of shown; trackBy: trackReading" class="panel log-card">
    <div class="log-top"><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><div class="row-main"><p class="log-date">{{m.measuredAt?(m.measuredAt|date:'MMM d, y'):'Collection time unavailable'}}</p><strong class="log-time" *ngIf="m.measuredAt">{{m.measuredAt|date:'h:mm:ss a'}}</strong></div></div>
    <span class="result-pill" [attr.data-tone]="resultTone(readingStatus(m.classification,m.schemaVersion,m.qualityFlags))">{{readingStatus(m.classification,m.schemaVersion,m.qualityFlags)}}</span>
+   <p class="muted" *ngIf="m.schemaVersion===7">Experimental · not a confirmed result</p>
    <p class="reason" *ngIf="retestReason(m.qualityFlags) as reason">{{reason}}</p><p class="muted" *ngIf="oilSignalLabel(m.oilSignal) as signal">Experimental: {{signal}}</p>
    <details class="reading-details"><summary>Reading details</summary><div class="expanded">
     <p class="muted">Received {{m.receivedAt?(m.receivedAt|date:'MMM d, y · h:mm:ss a'):'Unavailable'}}</p>
