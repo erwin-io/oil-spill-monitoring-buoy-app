@@ -24,7 +24,7 @@ test('actual quality flags distinguish rejected oil checks from other pilot read
  assert.equal(exports.readingStatus('INCONCLUSIVE',7,['SPECTRUM_OUTSIDE_TRAINING_RANGE']),'Oil check: retest needed');
  assert.equal(exports.readingStatus('OIL_CHECK_RETEST',7),'Oil check: retest needed');
  assert.equal(exports.readingStatus('NORMAL',7,['LOW_MODEL_CONFIDENCE']),'Oil check: retest needed');
- assert.equal(exports.oilSignalLabel('OIL_LIKE_SIGNAL'),'Oil-like signal');
+ assert.equal(exports.oilSignalLabel('OIL_LIKE_SIGNAL'),'OIL');
  assert.equal(exports.oilSignalLabel(undefined),null);
 });
 test('late uploads do not outrank newer actual readings; missing times last',async()=>{
@@ -39,14 +39,16 @@ test('late uploads do not outrank newer actual readings; missing times last',asy
 
 test('consumer status separates experimental oil signal and quality from official result',()=>{
  const present=exports.oilPresentation;
- assert.equal(present('OIL_CHECK_RETEST',7,['MODEL_NOT_VALIDATED']).label,'Oil status unknown');
- assert.equal(present('NORMAL',7,[]).label,'Oil status unknown');
+ assert.equal(present('OIL_CHECK_RETEST',7,['MODEL_NOT_VALIDATED']).label,'No prediction');
+ assert.equal(present('NORMAL',7,[]).label,'No prediction');
  assert.equal(present('OIL_CHECK_RETEST',7,[],'NO_OIL_LIKE_SIGNAL').tone,'unclear');
- assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').label,'Oil-like signal');
- assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').quality,'Low reliability');
+ assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').label,'OIL');
+ assert.equal(present('OIL_CHECK_RETEST',7,[],'OIL_LIKE_SIGNAL').quality,'Experimental — low reliability');
  assert.equal(present('NORMAL',6,[]).label,'No oil detected');
  assert.equal(exports.qualityFlag('MODEL_NOT_VALIDATED').tone,'info');
  assert.equal(exports.qualityFlag('SPECTRUM_OUTSIDE_TRAINING_RANGE').tone,'danger');
  assert.equal(exports.qualityFlag('FILL_NOT_VERIFIED').label,'Sample fill unverified');
  assert.equal(exports.qualityFlag('NEW_FLAG').tone,'neutral');
 });
+
+test('NO OIL is an experimental prediction, not verified clean water',()=>{const result=exports.oilPresentation('OIL_CHECK_UNVERIFIED',7,[],'NO_OIL_LIKE_SIGNAL');assert.equal(result.label,'NO OIL');assert.equal(result.quality,'Experimental — not validated');assert.equal(result.tone,'unclear');});

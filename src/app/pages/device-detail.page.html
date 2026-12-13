@@ -10,7 +10,7 @@
   </section>
   <section class="panel oil-card">
    <div class="section-head"><h2>Latest oil check</h2><span class="icon-tile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 16a4 4 0 0 0 4 4"/></svg></span></div>
-   <ng-container *ngIf="oilPresentation(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags,latest?.oilSignal) as result"><div class="oil-result" [attr.data-tone]="result.tone"><span class="oil-indicator" aria-hidden="true"></span><strong>{{result.label}}</strong></div><p class="reading-reliability" *ngIf="result.quality">{{result.quality}}</p></ng-container>
+   <ng-container *ngIf="oilPresentation(latest?.classification??d.latestClassification,latest?.schemaVersion??d.latestMeasurementSchema,latest?.qualityFlags??d.latestQualityFlags,latest?latest.oilSignal:d.latestOilSignal) as result"><div class="oil-result" [attr.data-tone]="result.tone"><span class="oil-indicator" aria-hidden="true"></span><strong>{{result.label}}</strong></div><p class="reading-reliability" *ngIf="result.quality">{{result.quality}}</p></ng-container>
    <p *ngIf="retestReason(latest?.qualityFlags??d.latestQualityFlags) as reason" class="reason">{{reason}}</p>
    
    <div class="reading-time"><span>Collected</span><strong>{{latest?(latest.measuredAt?(latest.measuredAt|date:'MMM d, y · h:mm:ss a'):'Unavailable'):(d.lastMeasurementAt?(d.lastMeasurementAt|date:'MMM d, y · h:mm:ss a'):'Unavailable')}}</strong></div>

@@ -42,7 +42,7 @@ export class DevicesPage{
  trackDevice(_index:number,d:Device){return d.id;}
  onSearch(value: string | null | undefined){this.term=value??''}
  onlineLabel(d:Device):string{return connectivity(d);}
- get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||oilPresentation(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags).label===this.filter))}
+ get shown(){return this.items.filter(d=>(d.name+' '+d.id).toLowerCase().includes(this.term.toLowerCase())&&(this.filter==='ALL'||oilPresentation(d.latestClassification,d.latestMeasurementSchema,d.latestQualityFlags,d.latestOilSignal).label===this.filter))}
  get owned(){return this.shown.filter(d=>d.access==='OWNER')}
  get shared(){return this.shown.filter(d=>d.access==='VIEWER')}
  get legacy(){return this.shown.filter(d=>d.access!=='OWNER'&&d.access!=='VIEWER')}

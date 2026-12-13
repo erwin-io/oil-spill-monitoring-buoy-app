@@ -18,7 +18,7 @@ export function resultTone(value:string):string{
  return value==='No oil detected'?'normal':value==='Possible oil detected'?'oil':value==='Oil check: retest needed'?'retest':'unclear';
 }
 export function oilSignalLabel(value?:string|null):string|null{
- return value==='OIL_LIKE_SIGNAL'?'Oil-like signal':value==='NO_OIL_LIKE_SIGNAL'?'No oil-like signal':null;
+ return value==='OIL_LIKE_SIGNAL'?'OIL':value==='NO_OIL_LIKE_SIGNAL'?'NO OIL':null;
 }
 export function retestReason(flags?:string[]):string|null{
  if(flags?.includes('SPECTRUM_OUTSIDE_TRAINING_RANGE'))return 'Reading outside the tested range';
@@ -89,8 +89,8 @@ export function oilPresentation(value?:string|null,schema?:number,flags?:string[
  if(schema===7||status==='Oil check: retest needed'||status==='Oil check: not verified'){
   const rejected=status==='Oil check: retest needed';
   const explicitSignal=oilSignalLabel(signal);
-  return {label:explicitSignal??'Oil status unknown',tone:signal==='OIL_LIKE_SIGNAL'?'oil':'unclear',
-   quality:rejected?'Low reliability':schema===7?'Not validated':'Unverified'};
+  return {label:explicitSignal??'No prediction',tone:signal==='OIL_LIKE_SIGNAL'?'oil':'unclear',
+   quality:rejected?'Experimental — low reliability':schema===7?'Experimental — not validated':'Unverified'};
  }
  return {label:status,tone:resultTone(status),quality:''};
 }
