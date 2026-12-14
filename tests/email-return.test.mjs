@@ -9,14 +9,14 @@ const code=ts.transpileModule(readFileSync('src/app/app.component.ts','utf8'),{
 }).outputText;
 function harness({target,current,verified}){
  const routes=[],cleared=[];
- class Router{}class AuthService{}class RealtimeService{}class PushService{}
+ class Router{}class AuthService{}class RealtimeService{}class PushService{}class AuthStatusBarService{}class ModalController{}
  const router={navigateByUrl:async(url)=>{routes.push(url);return true}};
  const auth={currentUser:()=>current,ready:async()=>!!verified,reloadVerified:async()=>!!verified};
  let pending='https://oil-spill-monitoring-buoy.firebaseapp.com/open/email-verified';
  const targetContext={
   Router:router,AuthService:auth,RealtimeService:{},PushService:{}
  };
- const classes=new Map([[Router,router],[AuthService,auth],[RealtimeService,{}],[PushService,{}]]);
+ const classes=new Map([[Router,router],[AuthService,auth],[RealtimeService,{}],[PushService,{}],[AuthStatusBarService,{start:()=>{}}],[ModalController,{getTop:async()=>undefined}]]);
  const modules={
   '@angular/core':{Component:()=>c=>c,inject:key=>classes.get(key)},
   '@angular/router':{Router},
@@ -27,7 +27,8 @@ function harness({target,current,verified}){
    peekAppLink:()=>pending,appLinkDestination:()=>target,parseNativeEmailAction:()=>null,
    clearAppLink:()=>{cleared.push(pending);pending=null}
   },
-  '@ionic/angular/standalone':{IonApp:class{},IonRouterOutlet:class{}}
+  './core/auth-status-bar.service':{AuthStatusBarService},
+  '@ionic/angular/standalone':{IonApp:class{},IonRouterOutlet:class{},ModalController}
  };
  const exports={};
  vm.runInNewContext(code,{

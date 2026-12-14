@@ -126,15 +126,16 @@ test('P2 native Firebase email action: Android bridge forwards exactly approved 
  assert.ok(!page.includes('localStorage'));
  assert.ok(!page.includes('URLSearchParams'));
 });
-test('P2 native Firebase email action: app consumes bearer link before navigating, no secret is in route history',async()=>{
+for(const modalId of [null,'profile-password-request','profile-name-settings'])test('P2 native Firebase email action: consumes bearer link and handles overlay '+modalId,async()=>{
  const {links,store}=appLinksHarness();
  const key='blueguard.pending-link.v1';
  store.set(key,link('resetPassword'));
- const routes=[],staged=[];
- class Router{}class AuthService{}class RealtimeService{}class PushService{}
- const auth={currentUser:()=>null,stageNativeEmailAction:x=>staged.push(x)};
- const router={navigateByUrl:async(path,opts)=>{routes.push({path,opts});return true}};
- const instances=new Map([[Router,router],[AuthService,auth],[RealtimeService,{}],[PushService,{}]]);
+ const routes=[],staged=[],events=[];
+ class Router{}class AuthService{}class RealtimeService{}class PushService{}class AuthStatusBarService{}class ModalController{}
+ const auth={currentUser:()=>modalId?{uid:'signed-in'}:null,stageNativeEmailAction:x=>staged.push(x)};
+ const router={navigateByUrl:async(path,opts)=>{events.push('navigate');routes.push({path,opts});return true}};
+ const modals={getTop:async()=>modalId?{id:modalId,dismiss:async(_,role)=>{events.push('dismiss:'+role);return true}}:undefined};
+ const instances=new Map([[Router,router],[AuthService,auth],[RealtimeService,{}],[PushService,{}],[AuthStatusBarService,{start:()=>{}}],[ModalController,modals]]);
  const code=ts.transpileModule(readFileSync('src/app/app.component.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}
  }).outputText;
@@ -147,7 +148,8 @@ test('P2 native Firebase email action: app consumes bearer link before navigatin
    if(name==='./core/realtime.service')return {RealtimeService};
    if(name==='./core/push.service')return {PushService};
    if(name==='./core/app-links')return links;
-   if(name==='@ionic/angular/standalone')return {IonApp:class{},IonRouterOutlet:class{}};
+   if(name==='./core/auth-status-bar.service')return {AuthStatusBarService};
+   if(name==='@ionic/angular/standalone')return {IonApp:class{},IonRouterOutlet:class{},ModalController};
    throw Error('Unexpected module '+name)
   },
   window:{addEventListener:()=>{}},queueMicrotask:()=>{},console
@@ -157,5 +159,6 @@ test('P2 native Firebase email action: app consumes bearer link before navigatin
  assert.equal(store.has(key),false,'raw code erased on receipt');
  assert.equal(staged.length,1);assert.equal(staged[0].code,'FAKE_ONE_TIME_CODE');
  assert.deepEqual(routes.map(x=>x.path),['/email-action']);
+ assert.deepEqual(events,modalId==='profile-password-request'?['dismiss:email-action','navigate']:['navigate']);
  assert.equal(JSON.stringify(routes).includes('FAKE_ONE_TIME_CODE'),false);
 });

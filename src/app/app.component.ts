@@ -2,7 +2,7 @@ import { Component, inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { AuthService } from "./core/auth.service";
 import { appLinkDestination,clearAppLink,peekAppLink,parseNativeEmailAction } from "./core/app-links";
-import { IonApp, IonRouterOutlet } from "@ionic/angular/standalone";
+import { IonApp, IonRouterOutlet, ModalController } from "@ionic/angular/standalone";
 import { RealtimeService } from "./core/realtime.service";
 import { PushService } from "./core/push.service";
 import { AuthStatusBarService } from "./core/auth-status-bar.service";
@@ -18,6 +18,7 @@ export class AppComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly statusBar=inject(AuthStatusBarService);
+  private readonly modals=inject(ModalController);
   constructor(){
     this.statusBar.start();
     if(typeof window==='undefined')return;
@@ -34,6 +35,12 @@ export class AppComponent {
       // volatile AuthService memory. Navigation and history have NO code.
       clearAppLink();
       this.auth.stageNativeEmailAction(action);
+      // A signed-in password request is presented as a full-screen modal.
+      // Router navigation alone cannot remove it; dismiss only that modal.
+      if(action.mode==='resetPassword'){
+        const top=await this.modals.getTop();
+        if(top?.id==='profile-password-request')await top.dismiss(undefined,'email-action');
+      }
       await this.router.navigateByUrl('/email-action',{replaceUrl:true});
       return;
     }

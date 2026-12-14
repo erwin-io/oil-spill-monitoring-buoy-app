@@ -43,7 +43,7 @@ export class ProfilePage implements OnDestroy {
    const component=kind==='name'
     ?(await import('./edit-display-name.page')).EditDisplayNamePage
     :(await import('./profile-password.page')).ProfilePasswordPage;
-   const modal=await this.modals.create({component,cssClass:'blueguard-settings-modal',backdropDismiss:false});
+   const modal=await this.modals.create({component,id:kind==='password'?'profile-password-request':'profile-name-settings',cssClass:'blueguard-settings-modal',backdropDismiss:false});
    await modal.present();
    // No nested tab routes: all controls render above the tab bar.
    await modal.onDidDismiss();
