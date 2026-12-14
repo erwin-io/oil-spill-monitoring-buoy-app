@@ -42,9 +42,9 @@ import {AuthBusyOverlayComponent} from './auth-busy-overlay.component';
           <ion-card-title>{{mode==='verifyEmail'?'Verify your email':'Reset your password'}}</ion-card-title>
           <ion-card-subtitle>
             @if(mode==='verifyEmail'){
-              Securely confirming your BlueGuard Buoy email with Firebase.
+              Securely confirming your AQOA Bouy email with Firebase.
             } @else {
-              Choose a new BlueGuard Buoy password. Your current password is never requested.
+              Choose a new AQOA Bouy password. Your current password is never requested.
             }
           </ion-card-subtitle>
         </ion-card-header>

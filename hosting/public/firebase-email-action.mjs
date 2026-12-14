@@ -18,7 +18,7 @@ function showReturn(mode){
  returns.hidden=false;
 }
 function failed(){
- state('Link unavailable','This email link is invalid, expired or already used. Open BlueGuard Buoy to request a new one.',{error:true});
+ state('Link unavailable','This email link is invalid, expired or already used. Open AQOA Bouy to request a new one.',{error:true});
  // Only non-secret Login navigation is available for failed/replayed links.
  showReturn('resetPassword');
 }
@@ -38,7 +38,7 @@ if(action.mode==='verifyEmail'){
  try{
   const info=await checkActionCode(auth,action.code);
   if(info.operation!=='VERIFY_EMAIL')throw Error('ACTION_TYPE_MISMATCH');
-  state('Verify your email','Confirm that you want to verify this BlueGuard Buoy account.');
+  state('Verify your email','Confirm that you want to verify this AQOA Bouy account.');
   verify.hidden=false;
   verify.addEventListener('click',async()=>{
    if(verify.disabled)return;
@@ -46,7 +46,7 @@ if(action.mode==='verifyEmail'){
    try{
     await applyActionCode(auth,action.code);
     verify.hidden=true;
-    state('Email verified','Firebase has verified your email. You can now return to BlueGuard Buoy.',{success:true});
+    state('Email verified','Firebase has verified your email. You can now return to AQOA Bouy.',{success:true});
     showReturn('verifyEmail');
    }catch{verify.hidden=true;failed()}
   });
@@ -54,7 +54,7 @@ if(action.mode==='verifyEmail'){
 }else if(action.mode==='resetPassword'){
  try{
   await verifyPasswordResetCode(auth,action.code);
-  state('Reset your password','Choose a new BlueGuard Buoy account password. Your current password is never requested.');
+  state('Reset your password','Choose a new AQOA Bouy account password. Your current password is never requested.');
   resetForm.hidden=false;
   resetForm.addEventListener('submit',async event=>{
    event.preventDefault();
@@ -68,7 +68,7 @@ if(action.mode==='verifyEmail'){
     await confirmPasswordReset(auth,action.code,first);
     resetForm.reset();
     resetForm.hidden=true;
-    state('Password updated','Your new password has been saved. Open BlueGuard Buoy and sign in with it.',{success:true});
+    state('Password updated','Your new password has been saved. Open AQOA Bouy and sign in with it.',{success:true});
     showReturn('resetPassword');
    }catch{
     submit.disabled=false;

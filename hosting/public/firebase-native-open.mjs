@@ -41,9 +41,9 @@ if(path==='/open/auth-action') {
         button.disabled=false;
         button.hidden=false;
         message.textContent=action.mode==='verifyEmail'
-          ? 'Complete email verification securely in the installed BlueGuard Buoy app.'
-          : 'Reset your password securely in the installed BlueGuard Buoy app.';
-        help.textContent='Tap Open BlueGuard Buoy. If the mail browser blocks app launch, open the original email link in Chrome on Android.';
+          ? 'Complete email verification securely in the installed AQOA Bouy app.'
+          : 'Reset your password securely in the installed AQOA Bouy app.';
+        help.textContent='Tap Open AQOA Bouy. If the mail browser blocks app launch, open the original email link in Chrome on Android.';
       } catch(e) {
         if(seq!==request)return;
         if(firebaseActionState(e?.code)==='unavailable') {
@@ -58,7 +58,7 @@ if(path==='/open/auth-action') {
       if(!canOpen||button.disabled||button.hidden)return;
       canOpen=false;
       launched=true;
-      hideAction('Opening BlueGuard Buoy…','Complete the action inside the app. You may close this browser tab afterward.');
+      hideAction('Opening AQOA Bouy…','Complete the action inside the app. You may close this browser tab afterward.');
       // Android package-targeted intent is launched only on a user tap.
       window.location.href=buildBlueGuardIntent(action);
     });
@@ -75,11 +75,11 @@ if(path==='/open/auth-action') {
     void validateCode();
   }
 } else if(path==='/open/email-verified') {
-  hideAction('Return to BlueGuard Buoy and sign in after verifying your email.');
+  hideAction('Return to AQOA Bouy and sign in after verifying your email.');
 } else if(path==='/open/password-reset-complete') {
-  hideAction('Return to BlueGuard Buoy and sign in with your new password.');
+  hideAction('Return to AQOA Bouy and sign in with your new password.');
 } else if(path==='/open/invite'||path==='/open/transfer') {
-  hideAction('Open BlueGuard Buoy and sign in to review your pending buoy invitations.');
+  hideAction('Open AQOA Bouy and sign in to review your pending buoy invitations.');
 } else {
-  hideAction('Open the installed BlueGuard Buoy app to continue.');
+  hideAction('Open the installed AQOA Bouy app to continue.');
 }

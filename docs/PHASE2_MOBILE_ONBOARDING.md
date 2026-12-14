@@ -1,11 +1,11 @@
-# BlueGuard Buoy — current mobile Add Device onboarding
+# AQOA Bouy — current mobile Add Device onboarding
 
 > **Updated QR version 2.** The original 2026-10-25 QR v1 claim-code draft is superseded for new Android builds. The API retains v1 only for previously installed clients during a non-destructive cutover. See [the complete live mobile pairing contract](QR_V2_MOBILE_PAIRING_HANDOFF.md).
 
 ## Customer onboarding
 - Open **My Buoys → Add Device → Scan QR Code** in the existing full-screen Ionic modal.
 - Scan a QR containing **only public identity**: `{"v":2,"deviceId":"BG-000124"}`.
-- App sends a Firebase-authenticated `POST /api/v1/devices/:deviceId/pair-intents` and displays **Press PAIR on your BlueGuard Buoy**.
+- App sends a Firebase-authenticated `POST /api/v1/devices/:deviceId/pair-intents` and displays **Press PAIR on your AQOA Bouy**.
 - Trusted firmware must detect a genuine physical PAIR input, independently authenticate over Smart LTE HTTPS and confirm a server challenge/nonce; the customer never sees a claim code, device upload key, AP setup portal or modem credential.
 - The app polls the exact user/device/intent until `CONFIRMED`; only then refreshes My Buoys and navigates to its device details.
 - Active intents expire after five minutes, cannot grant ownership after cancellation or conflict, and do not bypass the existing one-owner and Viewer sharing policies.

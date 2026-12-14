@@ -100,7 +100,7 @@ test('Global outlined controls, no-shadow auth, and intentional monitoring toolb
   for (const name of ['dashboard', 'devices', 'alerts', 'profile', 'config']) {
     const html = read('src/app/pages/' + name + '.page.html');
     assert.ok(html.includes('class="no-shadow"'), name + ' toolbar should not cast shadow');
-    if(name==='dashboard')assert.ok(html.includes('<ion-toolbar><ion-title>BlueGuard Buoy</ion-title>'),'Home uses the new white branded header');
+    if(name==='dashboard')assert.ok(html.includes('<ion-toolbar><ion-title>AQOA Bouy</ion-title>'),'Home uses the new white branded header');
     else assert.ok(html.includes('<ion-toolbar color="primary">'), name + ' needs primary toolbar');
   }
 });
@@ -123,11 +123,11 @@ test('Login has one branded welcome section, compact form and scroll-safe mobile
   const style = read('src/app/pages/login.page.scss');
   assert.ok(login.includes('<main class="login-layout">'));
   assert.ok(login.includes('class="brand-mark"'));
-  assert.ok(login.includes('<p class="brand-eyebrow">BlueGuard Buoy</p>'));
+  assert.ok(login.includes('<p class="brand-eyebrow">AQOA Bouy</p>'));
   assert.ok(login.includes('<h1>Welcome back</h1>'));
   assert.ok(login.includes('Sign in to monitor coastal waters and follow buoy alerts.'));
   assert.ok(login.indexOf('class="brand"') < login.indexOf('<ion-card class="card no-shadow">'));
-  assert.equal(login.includes('<ion-card-title>BlueGuard Buoy</ion-card-title>'), false,
+  assert.equal(login.includes('<ion-card-title>AQOA Bouy</ion-card-title>'), false,
     'Product branding must not be repeated above the form');
   assert.equal(register.includes('class="brand-mark"'), false);
   assert.match(style, /\.login-layout\s*\{/);
@@ -143,9 +143,9 @@ test('Only the correct product name appears in user-facing mobile source', () =>
     'src/app/pages/dashboard.page.html', 'src/app/pages/profile.page.html',
     'src/index.html', 'capacitor.config.ts'];
   for(const path of files) assert.ok(!/BlueWatch/i.test(read(path)), path);
-  assert.ok(read('src/app/pages/login.page.html').includes('BlueGuard Buoy'));
-  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>BlueGuard Buoy</ion-title>'));
-  assert.ok(read('capacitor.config.ts').includes('appName: "BlueGuard Buoy"'));
+  assert.ok(read('src/app/pages/login.page.html').includes('AQOA Bouy'));
+  assert.ok(read('src/app/pages/dashboard.page.html').includes('<ion-title>AQOA Bouy</ion-title>'));
+  assert.ok(read('capacitor.config.ts').includes('appName: "AQOA Bouy"'));
 });
 
 test('SEEFIX search toolbar and separation from classification filter', () => {

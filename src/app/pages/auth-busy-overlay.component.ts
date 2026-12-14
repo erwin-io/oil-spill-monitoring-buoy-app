@@ -34,7 +34,7 @@ template:`
  </div>
  <ion-spinner name="crescent" aria-label="Working"></ion-spinner>
  <h2>{{label}}</h2>
- <p>{{kind==='google'?'Signing in securely with your Google account…':kind==='logout'?'Securing your session and disconnecting notifications…':kind==='verify'?'Confirming your email securely…':'Securely connecting to BlueGuard Buoy…'}}</p>
+ <p>{{kind==='google'?'Signing in securely with your Google account…':kind==='logout'?'Securing your session and disconnecting notifications…':kind==='verify'?'Confirming your email securely…':'Securely connecting to AQOA Bouy…'}}</p>
 </div>`,
 styles:[`.auth-busy{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#fff;box-sizing:border-box;color:#123048}.auth-art{width:180px;height:180px;max-width:55vw;display:flex;align-items:center}.auth-art svg{width:100%;height:auto}.auth-busy h2{font-size:24px;font-weight:600;margin:0}.auth-busy p{color:#64748b;font-size:14px;line-height:1.55;max-width:320px;margin:0}.auth-busy ion-spinner{width:32px;height:32px;color:#0054e9}`]})
 export class AuthBusyOverlayComponent implements OnInit,OnDestroy{

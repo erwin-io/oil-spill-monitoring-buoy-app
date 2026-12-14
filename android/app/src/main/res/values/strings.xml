@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">BlueGuard Buoy</string>
-    <string name="title_activity_main">BlueGuard Buoy</string>
+    <string name="app_name">AQOA Bouy</string>
+    <string name="title_activity_main">AQOA Bouy</string>
     <string name="package_name">com.oilspillmonitoringbuoy.app</string>
     <string name="custom_url_scheme">com.oilspillmonitoringbuoy.app</string>
 </resources>

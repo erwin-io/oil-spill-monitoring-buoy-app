@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.oilspillmonitoringbuoy.app",
-  appName: "BlueGuard Buoy",
+  appName: "AQOA Bouy",
   webDir: "www",
   plugins: {
     // The native SDK only presents Google account selection; the WebView's

@@ -30,7 +30,7 @@
   </ion-item>
  </ion-list>
  <ion-list inset="true"><ion-list-header><ion-label>About</ion-label></ion-list-header>
-  <ion-item><ion-icon name="information-circle-outline" slot="start"></ion-icon><ion-label>BlueGuard Buoy</ion-label><ion-note slot="end">Version 0.1.0</ion-note></ion-item>
+  <ion-item><ion-icon name="information-circle-outline" slot="start"></ion-icon><ion-label>AQOA Bouy</ion-label><ion-note slot="end">Version 0.1.0</ion-note></ion-item>
   <ion-item lines="none"><ion-label class="ion-text-wrap"><p>Oil classifications are advisory fluorescence signatures, not certified oil-contamination evidence.</p></ion-label></ion-item>
  </ion-list>
  <div class="profile-actions"><p *ngIf="error" class="error" role="alert">{{error}}</p>
@@ -81,5 +81,5 @@
  </ion-toolbar></ion-footer>
  </ng-template>
 </ion-modal>
-<ion-alert [isOpen]="confirmSignOut" header="Sign out?" message="Do you want to sign out of BlueGuard Buoy?" [buttons]="signOutButtons" (didDismiss)="confirmSignOut=false"></ion-alert>
+<ion-alert [isOpen]="confirmSignOut" header="Sign out?" message="Do you want to sign out of AQOA Bouy?" [buttons]="signOutButtons" (didDismiss)="confirmSignOut=false"></ion-alert>
 </ion-content>

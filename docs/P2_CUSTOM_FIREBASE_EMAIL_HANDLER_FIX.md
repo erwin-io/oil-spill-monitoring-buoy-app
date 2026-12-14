@@ -18,8 +18,8 @@ Use Firebase's documented **custom web email-action handler** for `verifyEmail`,
 - Source: `hosting/public/email-action.html` and `firebase-email-action.mjs`, `firebase-email-action-core.mjs`
 - Hosting rewrite handles **only** `/auth/action`. Never intercept reserved `/__/auth/action`; never intercept `/open/**` inside the email handler.
 - Sensitive code is parsed and removed from browser URL immediately; it is never embedded in an app link, browser fallback URL, page text, diagnostic output or Firestore.
-- `verifyEmail`: `checkActionCode` → user taps **Verify email** → `applyActionCode` → success → **Open BlueGuard Buoy**.
-- `resetPassword`: `verifyPasswordResetCode` → two matching password fields → `confirmPasswordReset` → success → **Open BlueGuard Buoy** (Login).
+- `verifyEmail`: `checkActionCode` → user taps **Verify email** → `applyActionCode` → success → **Open AQOA Bouy**.
+- `resetPassword`: `verifyPasswordResetCode` → two matching password fields → `confirmPasswordReset` → success → **Open AQOA Bouy** (Login).
 - `recoverEmail`: `checkActionCode` → explicit restore → `applyActionCode` → success → Login. This exists because Firebase's template action handler configuration may apply to all user-management emails.
 - Button uses a **real user-activated Android `intent://` URI** with explicit `package=com.oilspillmonitoringbuoy.app`, HTTPS scheme and safe browser fallback. A separate plain HTTPS link allows fallback for non-Android/unsupported browsers. Chrome documents intent URIs and requires user gesture: https://developer.chrome.com/docs/android/intents
 - Android and Angular already support safe `/open/email-verified` and `/open/password-reset-complete` from Mobile PR #5 (merged). Angular reloads Firebase verification rather than trusting the link; password reset always returns Login.
@@ -54,7 +54,7 @@ npx firebase-tools@15.9.0 deploy --only hosting --project oil-spill-monitoring-b
 ```powershell
 $r=Invoke-WebRequest 'https://oil-spill-monitoring-buoy.firebaseapp.com/auth/action' -UseBasicParsing
 $r.StatusCode
-$r.Content -match 'BlueGuard Buoy'
+$r.Content -match 'AQOA Bouy'
 # The query-less page shows invalid-link UI. Never test using an actual oobCode pasted into terminal/logs.
 (Invoke-WebRequest 'https://oil-spill-monitoring-buoy.firebaseapp.com/.well-known/assetlinks.json' -UseBasicParsing).StatusCode
 adb shell pm get-app-links com.oilspillmonitoringbuoy.app
@@ -68,9 +68,9 @@ Also inspect **Password reset** and **Email address change/recovery** template a
 
 6. Generate a **NEW** email from the installed app. Existing emails reference the previous Firebase `/__/auth/action` handler.
    - Registration → Gmail email's actual link should now start with `/auth/action?mode=verifyEmail`.
-   - On web action page, tap **Verify email**; expect **Email verified** and **Open BlueGuard Buoy** button.
-   - Tap **Open BlueGuard Buoy**; expect Android BlueGuard app, then Firebase-verified account or Login as applicable. Do not expect automatic sign-in.
-   - Forgot Password → Gmail should start `/auth/action?mode=resetPassword`; enter matching new password twice, tap reset, then **Open BlueGuard Buoy** → Login.
+   - On web action page, tap **Verify email**; expect **Email verified** and **Open AQOA Bouy** button.
+   - Tap **Open AQOA Bouy**; expect Android BlueGuard app, then Firebase-verified account or Login as applicable. Do not expect automatic sign-in.
+   - Forgot Password → Gmail should start `/auth/action?mode=resetPassword`; enter matching new password twice, tap reset, then **Open AQOA Bouy** → Login.
    - A reused or expired code must show a safe error and must not verify/reset anything.
    - `adb shell pm get-app-links com.oilspillmonitoringbuoy.app` must remain `verified`.
 7. Preserve screenshots/video confirming **all** steps; until owner observes it, P2-15 registration/forgot-password RETURN-TO-APP remains `PENDING REAL PHONE`.
