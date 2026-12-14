@@ -7,7 +7,7 @@ const message=document.getElementById('message');
 const help=document.getElementById('help');
 const button=document.getElementById('open-blueguard');
 const path=window.location.pathname;
-const unavailableText='This email link is expired, invalid or already used. If verification is already complete, return to BlueGuard and sign in. Otherwise request a fresh email in the app.';
+const unavailableText='This email link is expired, invalid or already used. If verification is already complete, return to AQOA Bouy and sign in. Otherwise request a fresh email in the app.';
 function hideAction(text,more) {
   button.hidden=true;
   button.disabled=true;
@@ -19,9 +19,9 @@ if(path==='/open/auth-action') {
   // Keep the validated code only in script memory; scrub URL/history.
   window.history.replaceState(null,'','/open/auth-action');
   if(!action) {
-    hideAction('This email link is invalid or incomplete. Request a new email from BlueGuard.');
+    hideAction('This email link is invalid or incomplete. Request a new email from AQOA Bouy.');
   } else if(!/Android/i.test(navigator.userAgent)) {
-    hideAction('Open the original email on your Android phone with BlueGuard installed.');
+    hideAction('Open the original email on your Android phone with AQOA Bouy installed.');
   } else {
     let auth, request=0, canOpen=false, launched=false;
     async function validateCode() {
@@ -47,10 +47,10 @@ if(path==='/open/auth-action') {
       } catch(e) {
         if(seq!==request)return;
         if(firebaseActionState(e?.code)==='unavailable') {
-          hideAction(unavailableText,'The Open BlueGuard button is hidden because Firebase does not accept this one-time link.');
+          hideAction(unavailableText,'The Open AQOA Bouy button is hidden because Firebase does not accept this one-time link.');
         } else {
           hideAction('Unable to check the link. Check your internet connection and reopen the original email link.',
-            'BlueGuard does not offer an app launch for a link it cannot validate.');
+            'AQOA Bouy does not offer an app launch for a link it cannot validate.');
         }
       }
     }

@@ -208,7 +208,7 @@ export class AuthService {
 
   async inspectNativeEmailAction():Promise<{mode:'resetPassword'|'verifyEmail';email:string}>{
     const action=this.pendingEmailAction;
-    if(!action)throw new Error('Open a fresh BlueGuard email link to continue.');
+    if(!action)throw new Error('Open a fresh AQOA Bouy email link to continue.');
     try{
       if(action.mode==='resetPassword'){
         const email=await verifyPasswordResetCode(this.auth,action.code);

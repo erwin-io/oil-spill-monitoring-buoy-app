@@ -71,7 +71,7 @@ export class ProfilePage implements OnDestroy {
   input.value='';
   if(!file||this.savingAvatar)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024||file.size<12){
-   this.avatarFeedback='Choose a JPG, PNG or WebP photo up to 20 MB. BlueGuard compresses the saved crop.';return;
+   this.avatarFeedback='Choose a JPG, PNG or WebP photo up to 20 MB. AQOA Bouy compresses the saved crop.';return;
   }
   this.avatarFeedback='';
   if(this.photoUrl)URL.revokeObjectURL(this.photoUrl);

@@ -104,7 +104,7 @@ export class PushService {
      if(previous)try{await previous.dismiss()}catch{}
      if(gen!==this.generation||this.auth.currentUser()?.uid!==uid)return;
      const destination=notificationDestination(event.data);
-     const title=typeof event.title==='string'?event.title.slice(0,90):'BlueGuard notification';
+     const title=typeof event.title==='string'?event.title.slice(0,90):'AQOA Bouy notification';
      const body=typeof event.body==='string'?event.body.slice(0,180):'A buoy notification arrived.';
      const toast=await this.toasts.create({
       header:title,message:body,position:'top',duration:8000,

@@ -353,7 +353,7 @@ test('P2 native email: real Firebase reset is completed inside AuthService, cred
  await service.finishNativePasswordReset('NewSecurePassword2026!');
  assert.equal(getPasswordCalls().completedReset.password,'NewSecurePassword2026!');
  assert.equal(service.currentUser(),null,'reset must not automatically sign in');
- await assert.rejects(service.inspectNativeEmailAction(),/fresh BlueGuard email link/);
+ await assert.rejects(service.inspectNativeEmailAction(),/fresh AQOA Bouy email link/);
  await assert.rejects(service.finishNativePasswordReset('SecondSecurePassword2026!'),/fresh password-reset email link/);
 });
 test('P2 native email: expired reset code is discarded before any password update',async()=>{
@@ -372,7 +372,7 @@ test('P2 native email: verification action may not authorize a different signed-
  assert.equal(await service.finishNativeVerification(),false);
  assert.equal(getPasswordCalls().appliedEmailCode,'GOOD_VERIFY_CODE');
  assert.equal(service.profile(),null);
- await assert.rejects(service.inspectNativeEmailAction(),/fresh BlueGuard email link/);
+ await assert.rejects(service.inspectNativeEmailAction(),/fresh AQOA Bouy email link/);
 });
 
 test('P2 native Android can reset and verify by Firebase SDK if backend mail is disabled',async()=>{
